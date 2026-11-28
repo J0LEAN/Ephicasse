@@ -97,3 +97,26 @@ export function linkSubtitle(link: ProjectLink): string {
     return link.url;
   }
 }
+
+/** Devine le type d'un lien à partir de l'adresse collée (moins de clics). */
+export function detectKind(input: string): LinkKind | null {
+  const v = input.trim().toLowerCase();
+  if (!v) return null;
+  if (/^[^\s/@]+@[^\s/@]+\.[a-z]{2,}$/.test(v) || v.startsWith('mailto:')) return 'email';
+  const rules: [RegExp, LinkKind][] = [
+    [/(^|\.|\/)(facebook\.com|fb\.com|fb\.me)/, 'facebook'],
+    [/instagram\.com/, 'instagram'],
+    [/(^|\.|\/)(x\.com|twitter\.com)/, 'x'],
+    [/linkedin\.com/, 'linkedin'],
+    [/(youtube\.com|youtu\.be)/, 'youtube'],
+    [/tiktok\.com/, 'tiktok'],
+    [/play\.google\.com/, 'playstore'],
+    [/apps\.apple\.com/, 'appstore'],
+    [/github\.com/, 'github'],
+    [/(discord\.gg|discord\.com)/, 'discord'],
+    [/(drive\.google\.com|dropbox\.com|onedrive\.live\.com)/, 'drive'],
+    [/(mail\.google\.com|outlook\.live\.com|mail\.)/, 'email'],
+  ];
+  for (const [re, k] of rules) if (re.test(v)) return k;
+  return /\./.test(v) ? 'website' : null;
+}

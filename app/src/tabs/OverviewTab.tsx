@@ -1,14 +1,85 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ExternalLink, Pencil, Plus, Sparkles, Trash2 } from 'lucide-react';
+import { ExternalLink, LayoutGrid, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
 import { useBackend, usePoints, useRows } from '../lib/hooks';
-import { LINK_TYPES, linkHref, linkSubtitle, linkType, normalizeUrl, safeHref } from '../lib/linkTypes';
+import { detectKind, LINK_TYPES, linkHref, linkSubtitle, linkType, normalizeUrl, safeHref } from '../lib/linkTypes';
 import { nextPosition, formatBytes, formatDate } from '../lib/ops';
 import { aggregate, formatValue } from '../lib/metrics';
 import type { LinkKind, Project, ProjectLink, ProjectTab } from '../lib/types';
 import { Modal, useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { TabIcon } from '../components/TabIcon';
+
+const VIEW_KEY = 'ephicasse.overviewView';
+
+/** Vue graphique : le projet au centre, chaque accès rapide relié par un trait. */
+function LinkGraph({
+  project,
+  links,
+  onAdd,
+  onEdit,
+}: {
+  project: Project;
+  links: ProjectLink[];
+  onAdd: () => void;
+  onEdit: (l: ProjectLink) => void;
+}) {
+  const n = links.length + 1; // + la case « Ajouter »
+  const pos = (i: number) => {
+    const a = -Math.PI / 2 + (2 * Math.PI * i) / n;
+    return { x: 50 + 38 * Math.cos(a), y: 50 + 38 * Math.sin(a) };
+  };
+  return (
+    <div className="graph">
+      <svg className="graph-lines" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
+        {Array.from({ length: n }, (_, i) => {
+          const p = pos(i);
+          const last = i === n - 1;
+          return (
+            <line
+              key={i}
+              x1={50}
+              y1={50}
+              x2={p.x}
+              y2={p.y}
+              stroke={last ? 'var(--border-strong)' : linkType(links[i].kind).color}
+              strokeDasharray={last ? '4 4' : undefined}
+              strokeWidth={2}
+              vectorEffect="non-scaling-stroke"
+              opacity={last ? 1 : 0.55}
+            />
+          );
+        })}
+      </svg>
+      <div className="graph-center" style={{ borderColor: project.color, background: `linear-gradient(${project.color}1f, ${project.color}1f), var(--surface)` }}>
+        <span className="graph-logo">{project.icon}</span>
+        <strong className="truncate">{project.name}</strong>
+      </div>
+      {links.map((l, i) => {
+        const t = linkType(l.kind);
+        const Icon = t.icon;
+        const href = linkHref(l);
+        const p = pos(i);
+        return (
+          <div key={l.id} className="graph-node" style={{ left: `${p.x}%`, top: `${p.y}%`, borderColor: t.color }}>
+            <a href={href ?? undefined} target="_blank" rel="noopener noreferrer" title={linkSubtitle(l)}>
+              <span className="graph-icon" style={{ background: `${t.color}18`, color: t.color }}>
+                <Icon size={20} />
+              </span>
+              <span className="truncate">{l.label || t.label}</span>
+            </a>
+            <button className="icon-btn graph-edit" aria-label="Modifier" onClick={() => onEdit(l)}>
+              <Pencil size={12} />
+            </button>
+          </div>
+        );
+      })}
+      <button className="graph-node graph-add" style={{ left: `${pos(n - 1).x}%`, top: `${pos(n - 1).y}%` }} onClick={onAdd}>
+        <Plus size={18} /> Ajouter
+      </button>
+    </div>
+  );
+}
 
 export function OverviewTab({ project, tabs }: { project: Project; tabs: ProjectTab[] }) {
   const backend = useBackend();
@@ -21,6 +92,21 @@ export function OverviewTab({ project, tabs }: { project: Project; tabs: Project
   const { points } = usePoints(metrics.map((m) => m.id));
   const { rows: files } = useRows('files', { project_id: project.id }, { column: 'created_at', ascending: false });
   const [editing, setEditing] = useState<ProjectLink | 'new' | null>(null);
+  const [view, setView] = useState<'cards' | 'graph'>(() => {
+    try {
+      return localStorage.getItem(VIEW_KEY) === 'graph' ? 'graph' : 'cards';
+    } catch {
+      return 'cards';
+    }
+  });
+  const changeView = (v: 'cards' | 'graph') => {
+    setView(v);
+    try {
+      localStorage.setItem(VIEW_KEY, v);
+    } catch {
+      /* ignore */
+    }
+  };
 
   const removeLink = async (l: ProjectLink) => {
     if (await confirm({ title: 'Retirer ce lien ?', message: l.label || linkSubtitle(l), confirmLabel: 'Retirer', danger: true })) {
@@ -38,7 +124,19 @@ export function OverviewTab({ project, tabs }: { project: Project; tabs: Project
         <div className="section-head">
           <h2>Accès rapides</h2>
           <span className="muted small">Un clic ouvre le lien dans un nouvel onglet</span>
+          <span className="spacer" />
+          <div className="segmented" role="group" aria-label="Affichage">
+            <button className={view === 'cards' ? 'active' : ''} onClick={() => changeView('cards')}>
+              <LayoutGrid size={14} /> Cases
+            </button>
+            <button className={view === 'graph' ? 'active' : ''} onClick={() => changeView('graph')}>
+              <Share2 size={14} /> Vue graphique
+            </button>
+          </div>
         </div>
+        {view === 'graph' ? (
+          <LinkGraph project={project} links={links} onAdd={() => setEditing('new')} onEdit={setEditing} />
+        ) : (
         <div className="link-grid">
           {links.map((l) => {
             const t = linkType(l.kind);
@@ -73,6 +171,7 @@ export function OverviewTab({ project, tabs }: { project: Project; tabs: Project
             <small className="muted">Site web, boîte mail, Facebook, Play Store…</small>
           </button>
         </div>
+        )}
       </section>
 
       <div className="overview-grid">
@@ -267,7 +366,21 @@ function LinkModal({
         ) : (
           <label className="field">
             <span>Adresse du lien</span>
-            <input value={url} onChange={(e) => setUrl(e.target.value)} placeholder={t.placeholder} />
+            <input
+              value={url}
+              onChange={(e) => {
+                const v = e.target.value;
+                const k = detectKind(v);
+                if (k === 'email') {
+                  setEmail(v.trim());
+                  setUrl('');
+                } else setUrl(v);
+                if (k && !link) setKind(k);
+              }}
+              placeholder={t.placeholder}
+              autoFocus
+            />
+            <small className="muted">Collez simplement le lien : le type (Facebook, Play Store…) est reconnu tout seul.</small>
           </label>
         )}
         <button type="submit" hidden />
