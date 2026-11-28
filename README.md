@@ -79,15 +79,22 @@ Autres hébergeurs gratuits possibles (Vercel, Netlify, Cloudflare Pages) : doss
 
 ## 4. Connecter Claude
 
-Tout est expliqué dans l'app (**Connecter Claude**, en bas de la barre latérale) et dans [`mcp-server/README.md`](mcp-server/README.md). Cette installation se fait **une seule fois** par ordinateur : ensuite Claude Desktop lance le serveur tout seul. En résumé :
+**Méthode recommandée : le connecteur en ligne.** Rien à installer : il tourne sur ton Supabase (Edge Function) et fonctionne sur claude.ai, dans l'app mobile et dans Claude Desktop. L'app te guide pas à pas dans **Paramètres → Connecter Claude** :
+
+1. Dans Supabase, exécute [`supabase/migrations/20261129000000_claude_connector.sql`](supabase/migrations/20261129000000_claude_connector.sql) dans le *SQL Editor*.
+2. Dans *Edge Functions → Deploy a new function → Via Editor*, crée la fonction `ephicasse-mcp` avec le contenu de [`supabase/functions/ephicasse-mcp/index.ts`](supabase/functions/ephicasse-mcp/index.ts) (bouton « Copier le code » dans l'app), puis désactive *Verify JWT* dans ses réglages.
+3. Dans Ephicasse, clique sur **Créer mon adresse**, puis **Tester**.
+4. Sur [claude.ai → Paramètres → Connecteurs](https://claude.ai/settings/connectors), ajoute un connecteur personnalisé nommé *Ephicasse* avec cette adresse.
+
+L'adresse contient un jeton secret (seule son empreinte est stockée). Elle peut être révoquée à tout moment dans les Paramètres. Le connecteur agit avec les droits de ton compte (Row Level Security) et n'a aucun accès au coffre-fort.
+
+**Méthode avancée : serveur local avec Node.js**, pour Claude Desktop ou Claude Code. Voir [`mcp-server/README.md`](mcp-server/README.md) :
 
 ```bash
 cd mcp-server
 npm install
 npm run build
 ```
-
-Ajoute ensuite le serveur dans Claude Desktop (fichier `claude_desktop_config.json`) ou dans Claude Code (`claude mcp add …`). L'app génère la configuration avec ton URL et ta clé déjà remplies.
 
 Exemples de demandes à Claude :
 

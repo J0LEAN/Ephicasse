@@ -21,6 +21,14 @@ export function errorResult(err: unknown): CallToolResult {
   return { content: [{ type: "text", text: message }], isError: true };
 }
 
+type CtxProvider = () => Promise<Ctx>;
+const providers = new WeakMap<McpServer, CtxProvider>();
+
+/** Ties a server instance to the way it obtains its (per-user) context. Default: env-based sign-in (stdio). */
+export function bindCtx(server: McpServer, provider: CtxProvider): void {
+  providers.set(server, provider);
+}
+
 /**
  * Registers an Ephicasse tool: authenticates lazily, runs the handler and turns
  * thrown errors into `isError` results instead of crashing the server.
@@ -38,7 +46,7 @@ export function defineTool<S extends ZodRawShape>(
 ): void {
   const callback = async (args: z.infer<z.ZodObject<S>>): Promise<CallToolResult> => {
     try {
-      const ctx = await getCtx();
+      const ctx = await (providers.get(server) ?? getCtx)();
       return okResult(await handler(args, ctx));
     } catch (err) {
       return errorResult(err);

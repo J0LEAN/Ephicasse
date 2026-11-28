@@ -7,6 +7,7 @@ import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { lockVault } from '../lib/vaultSession';
 import type { TableName } from '../lib/types';
 import { CloudForm } from '../components/CloudForm';
+import { ClaudeConnector } from '../components/ClaudeConnector';
 import { useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -194,16 +195,13 @@ function ClaudeSection() {
       <p>
         Une fois connecté, Claude peut <strong>créer des projets et des cartes</strong>, ajouter des liens, <strong>remplir vos dashboards</strong>
         , écrire dans vos notes et <strong>enregistrer ses créations</strong> (pages web, images, documents) dans l’onglet Fichiers. Il passe
-        par un petit serveur « MCP » qui tourne sur votre ordinateur. Il n’a <strong>jamais</strong> accès au coffre-fort.
+        par un connecteur hébergé sur ton Supabase : rien à installer. Il n’a <strong>jamais</strong> accès au coffre-fort.
       </p>
 
-      {backend.mode === 'local' && (
-        <div className="alert">
-          Claude a besoin du <strong>cloud</strong> pour accéder à vos projets : en mode local, les données ne quittent pas ce navigateur.
-          Connectez d’abord Supabase (section ci-dessus), puis revenez ici.
-        </div>
-      )}
+      <ClaudeConnector />
 
+      <details className="details">
+        <summary>Méthode avancée : Claude Desktop / Claude Code avec Node.js sur ton ordinateur</summary>
       <ol className="steps big">
         <li>
           <strong>Installez Node.js</strong> (version 20 ou plus) depuis{' '}
@@ -252,6 +250,7 @@ function ClaudeSection() {
           </div>
         </li>
       </ol>
+      </details>
 
       <h3>Exemples de demandes</h3>
       <ul className="examples">
@@ -261,8 +260,8 @@ function ClaudeSection() {
         <li>« Crée une landing page HTML pour mon projet et enregistre-la dans ses fichiers. »</li>
       </ul>
       <p className="muted small">
-        Sécurité : le fichier de configuration de Claude contient le mot de passe de votre compte Ephicasse (pas celui du coffre-fort). Gardez-le
-        privé. Le serveur n’agit qu’avec vos droits, grâce à la Row Level Security de Supabase.
+        Sécurité : le connecteur n’agit qu’avec tes droits, grâce à la Row Level Security de Supabase. Une adresse peut être révoquée à tout
+        moment ci-dessus.
       </p>
     </section>
   );

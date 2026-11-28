@@ -8,6 +8,11 @@ Il utilise le protocole [MCP](https://modelcontextprotocol.io) (Model Context Pr
 ton cloud Supabase **avec ton propre compte Ephicasse** : Claude ne voit que tes données, avec exactement
 les mêmes droits que toi dans l'app (Row Level Security).
 
+> 💡 **Plus simple : le connecteur en ligne.** Le même serveur peut tourner sur ton Supabase (Edge Function
+> `supabase/functions/ephicasse-mcp`, générée par `npm run build:remote` depuis `src/remote.ts`). Rien à
+> installer : suis **Paramètres → Connecter Claude** dans l'app. Ce dossier reste utile pour Claude Code
+> ou pour envoyer des fichiers de ton disque (`ephicasse_upload_local_file`, absent du connecteur en ligne).
+
 > 🔒 **Le coffre-fort n'est jamais accessible à Claude.** Tes mots de passe et clés sont chiffrés dans ton
 > navigateur avec ton mot de passe maître ; le serveur MCP n'a aucun outil pour les lire ou les écrire.
 

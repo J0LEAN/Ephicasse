@@ -2208,3 +2208,17 @@ textarea {
 .session-main a { color: var(--text); font-weight: 600; text-decoration: none; }
 .session-main a:hover { text-decoration: underline; }
 .session-main input { font-weight: 600; }
+
+/* Connecteur Claude */
+.substeps { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.substeps .btn { vertical-align: middle; margin-left: 4px; }
+.ok-mark { color: var(--success, #1a9b5b); font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.connector-url { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; }
+.connector-url code { flex: 1; min-width: 0; padding: 8px 10px; background: var(--surface-2, var(--bg)); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.test { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 14px; }
+.test.ok { color: var(--success, #1a9b5b); }
+.test.err { color: var(--danger, #d93d3d); }
+.token-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.token-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }

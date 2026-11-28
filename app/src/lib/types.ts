@@ -160,6 +160,15 @@ export interface FileRow {
   created_at: string;
 }
 
+export interface McpToken {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  label: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
 export interface Tables {
   projects: Project;
   project_links: ProjectLink;
@@ -172,6 +181,7 @@ export interface Tables {
   vault_keys: VaultKey;
   vault_entries: VaultEntryRow;
   files: FileRow;
+  mcp_tokens: McpToken;
 }
 
 export type TableName = keyof Tables;

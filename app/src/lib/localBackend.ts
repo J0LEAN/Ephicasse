@@ -17,6 +17,7 @@ const DEFAULTS: { [K in TableName]: Partial<Tables[K]> } = {
   vault_keys: {},
   vault_entries: {},
   files: { mime: 'application/octet-stream', size: 0, source: 'user', description: '' },
+  mcp_tokens: { label: 'Claude', last_used_at: null },
 };
 
 const HAS_UPDATED_AT: TableName[] = ['projects', 'project_tabs', 'board_cards', 'vault_entries'];
