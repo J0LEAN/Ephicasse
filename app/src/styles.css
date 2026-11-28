@@ -2196,3 +2196,15 @@ textarea {
     height: 100px;
   }
 }
+
+/* Onglet Claude */
+.claude-tab { display: flex; flex-direction: column; gap: 16px; }
+.claude-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.claude-add { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+.claude-add input { flex: 1; min-width: 0; }
+.session-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.session { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.session-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.session-main a { color: var(--text); font-weight: 600; text-decoration: none; }
+.session-main a:hover { text-decoration: underline; }
+.session-main input { font-weight: 600; }

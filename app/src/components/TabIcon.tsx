@@ -1,8 +1,10 @@
-import { FolderOpen, Home, Kanban, KeyRound, LayoutDashboard, NotebookPen } from 'lucide-react';
+import { FolderOpen, Home, Kanban, KeyRound, LayoutDashboard, NotebookPen, Sparkles } from 'lucide-react';
 import type { TabKind } from '../lib/types';
 
-export function TabIcon({ kind, size = 16 }: { kind: TabKind | 'overview'; size?: number }) {
+export function TabIcon({ kind, size = 16 }: { kind: TabKind | 'overview' | 'claude'; size?: number }) {
   switch (kind) {
+    case 'claude':
+      return <Sparkles size={size} />;
     case 'overview':
       return <Home size={size} />;
     case 'board':

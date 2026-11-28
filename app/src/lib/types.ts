@@ -27,7 +27,8 @@ export type LinkKind =
   | 'github'
   | 'discord'
   | 'drive'
-  | 'other';
+  | 'other'
+  | 'claude_session';
 
 export interface ProjectLink {
   id: string;

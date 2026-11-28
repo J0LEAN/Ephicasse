@@ -14,6 +14,7 @@ import { DashboardTab } from '../tabs/DashboardTab';
 import { VaultTab } from '../tabs/VaultTab';
 import { FilesTab } from '../tabs/FilesTab';
 import { NotesTab } from '../tabs/NotesTab';
+import { ClaudeTab } from '../tabs/ClaudeTab';
 
 const ADDABLE: TabKind[] = ['board', 'dashboard', 'vault', 'files', 'notes'];
 
@@ -142,8 +143,11 @@ export function ProjectPage() {
       </header>
 
       <nav className="tabbar" aria-label="Onglets du projet">
-        <button className={`tab ${!activeTab ? 'active' : ''}`} onClick={() => navigate(`/p/${project.id}`)}>
+        <button className={`tab ${!activeTab && tabId !== 'claude' ? 'active' : ''}`} onClick={() => navigate(`/p/${project.id}`)}>
           <TabIcon kind="overview" size={15} /> Vue d’ensemble
+        </button>
+        <button className={`tab ${tabId === 'claude' ? 'active' : ''}`} onClick={() => navigate(`/p/${project.id}/claude`)}>
+          <TabIcon kind="claude" size={15} /> Claude
         </button>
         {tabs.map((t) => (
           <div
@@ -206,7 +210,7 @@ export function ProjectPage() {
       </nav>
 
       <section className="tab-content">
-        <TabContent project={project} tab={activeTab} tabs={tabs} />
+        {tabId === 'claude' ? <ClaudeTab project={project} /> : <TabContent project={project} tab={activeTab} tabs={tabs} />}
       </section>
 
       {editing && <EditProjectModal project={project} onClose={() => setEditing(false)} />}

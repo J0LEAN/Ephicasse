@@ -6,6 +6,7 @@ import { registerDashboardTools } from "./tools/dashboard.js";
 import { registerFileTools } from "./tools/files.js";
 import { registerNotesTools } from "./tools/notes.js";
 import { registerProjectTools } from "./tools/projects.js";
+import { registerSessionTools } from "./tools/sessions.js";
 
 const INSTRUCTIONS = `Ephicasse is the user's project manager. Each project is a tile with quick links (website, project mailbox, Facebook, Play Store...) and tabs: boards of Trello-like cards (columns À faire / En cours / Terminé), dashboards (widgets that chart named metrics such as site visitors or ad revenue), a Files tab (images, videos, artifacts), notes, and a password vault.
 - Start with ephicasse_list_projects or ephicasse_get_project to see what exists; refer to projects by name or id.
@@ -24,6 +25,7 @@ registerBoardTools(server);
 registerDashboardTools(server);
 registerNotesTools(server);
 registerFileTools(server);
+registerSessionTools(server);
 
 const transport = new StdioServerTransport();
 await server.connect(transport);
