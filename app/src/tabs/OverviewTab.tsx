@@ -1,14 +1,11 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ExternalLink, LayoutGrid, Pencil, Plus, Share2, Sparkles, Trash2 } from 'lucide-react';
-import { useBackend, usePoints, useRows } from '../lib/hooks';
+import { ExternalLink, LayoutGrid, Pencil, Plus, Share2, Trash2 } from 'lucide-react';
+import { useBackend, useRows } from '../lib/hooks';
 import { detectKind, LINK_TYPES, linkHref, linkSubtitle, linkType, normalizeUrl, safeHref } from '../lib/linkTypes';
-import { nextPosition, formatBytes, formatDate } from '../lib/ops';
-import { aggregate, formatValue } from '../lib/metrics';
+import { nextPosition } from '../lib/ops';
 import type { LinkKind, Project, ProjectLink, ProjectTab } from '../lib/types';
 import { Modal, useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
-import { TabIcon } from '../components/TabIcon';
 
 const VIEW_KEY = 'ephicasse.overviewView';
 
@@ -81,16 +78,10 @@ function LinkGraph({
   );
 }
 
-export function OverviewTab({ project, tabs }: { project: Project; tabs: ProjectTab[] }) {
+export function OverviewTab({ project }: { project: Project; tabs: ProjectTab[] }) {
   const backend = useBackend();
   const confirm = useConfirm();
-  const navigate = useNavigate();
   const { rows: links } = useRows('project_links', { project_id: project.id }, { column: 'position' });
-  const { rows: cards } = useRows('board_cards', { project_id: project.id });
-  const { rows: columns } = useRows('board_columns', { project_id: project.id }, { column: 'position' });
-  const { rows: metrics } = useRows('metrics', { project_id: project.id }, { column: 'created_at' });
-  const { points } = usePoints(metrics.map((m) => m.id));
-  const { rows: files } = useRows('files', { project_id: project.id }, { column: 'created_at', ascending: false });
   const [editing, setEditing] = useState<ProjectLink | 'new' | null>(null);
   const [view, setView] = useState<'cards' | 'graph'>(() => {
     try {
@@ -114,9 +105,6 @@ export function OverviewTab({ project, tabs }: { project: Project; tabs: Project
     }
   };
 
-  const claudeCards = cards.filter((c) => c.created_by === 'claude').length;
-  const claudeFiles = files.filter((f) => f.source === 'claude').length;
-  const boards = tabs.filter((t) => t.kind === 'board');
 
   return (
     <div className="overview">
@@ -174,84 +162,6 @@ export function OverviewTab({ project, tabs }: { project: Project; tabs: Project
         )}
       </section>
 
-      <div className="overview-grid">
-        {boards.map((b) => {
-          const cols = columns.filter((c) => c.tab_id === b.id);
-          const bc = cards.filter((c) => c.tab_id === b.id);
-          return (
-            <section key={b.id} className="panel clickable" onClick={() => navigate(`/p/${project.id}/${b.id}`)}>
-              <div className="panel-head">
-                <TabIcon kind="board" /> <h3>{b.title}</h3>
-              </div>
-              <div className="col-summary">
-                {cols.map((c) => (
-                  <div key={c.id} className="col-summary-row">
-                    <span className="truncate">{c.title}</span>
-                    <strong>{bc.filter((x) => x.column_id === c.id).length}</strong>
-                  </div>
-                ))}
-                {!cols.length && <p className="muted small">Tableau vide</p>}
-              </div>
-            </section>
-          );
-        })}
-
-        {metrics.length > 0 && (
-          <section className="panel clickable" onClick={() => {
-            const d = tabs.find((t) => t.kind === 'dashboard');
-            if (d) navigate(`/p/${project.id}/${d.id}`);
-          }}>
-            <div className="panel-head">
-              <TabIcon kind="dashboard" /> <h3>Derniers chiffres</h3>
-            </div>
-            <div className="col-summary">
-              {metrics.slice(0, 5).map((m) => (
-                <div key={m.id} className="col-summary-row">
-                  <span className="truncate">{m.name}</span>
-                  <strong>{formatValue(aggregate(points.filter((p) => p.metric_id === m.id), 'last'), m)}</strong>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        <section className="panel">
-          <div className="panel-head">
-            <TabIcon kind="files" /> <h3>Fichiers récents</h3>
-          </div>
-          <div className="col-summary">
-            {files.slice(0, 5).map((f) => (
-              <div key={f.id} className="col-summary-row">
-                <span className="truncate">
-                  {f.source === 'claude' && <Sparkles size={12} className="claude-mark" />} {f.name}
-                </span>
-                <span className="muted small">{formatBytes(f.size)}</span>
-              </div>
-            ))}
-            {!files.length && <p className="muted small">Aucun fichier pour l’instant.</p>}
-          </div>
-        </section>
-
-        <section className="panel panel-claude">
-          <div className="panel-head">
-            <Sparkles size={16} /> <h3>Claude sur ce projet</h3>
-          </div>
-          <p className="small">
-            {claudeCards || claudeFiles
-              ? `Claude a créé ${claudeCards} carte${claudeCards > 1 ? 's' : ''} et ${claudeFiles} fichier${claudeFiles > 1 ? 's' : ''}.`
-              : 'Connectez Claude pour qu’il crée des cartes, remplisse vos dashboards et dépose ses créations ici.'}
-          </p>
-          <p className="muted small">
-            Exemple : « Dans le projet <em>{project.name}</em>, crée les cartes pour préparer le lancement et ajoute les visites de la semaine au
-            dashboard. »
-          </p>
-          <button className="btn small" onClick={() => navigate('/settings?s=claude')}>
-            Comment connecter Claude
-          </button>
-        </section>
-      </div>
-
-      <p className="muted small">Projet créé le {formatDate(project.created_at)}.</p>
 
       {editing && (
         <LinkModal

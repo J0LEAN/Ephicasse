@@ -117,7 +117,6 @@ export function ProjectPage() {
             {project.name}
             {project.archived && <span className="pill">Archivé</span>}
           </h1>
-          {project.description && <p className="muted">{project.description}</p>}
         </div>
         <div className="header-actions" ref={menu === 'project' ? menuRef : undefined}>
           <button className="btn" onClick={() => setEditing(true)}>

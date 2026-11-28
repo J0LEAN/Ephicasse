@@ -59,7 +59,7 @@ export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; o
         </label>
         <label className="field">
           <span>Description (facultatif)</span>
-          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="En une phrase" />
+          <input value={description} onChange={(e) => setDescription(e.target.value)} placeholder="Facultatif (sert à la recherche)" />
         </label>
         <div className="field">
           <span>Icône</span>

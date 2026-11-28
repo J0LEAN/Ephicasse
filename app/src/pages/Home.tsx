@@ -116,7 +116,6 @@ export function Home() {
                   </span>
                   <div className="tile-titles">
                     <h3 className="truncate">{p.name}</h3>
-                    {p.description && <p className="muted truncate-2">{p.description}</p>}
                   </div>
                 </div>
                 <div className="tile-links" onClick={(e) => e.stopPropagation()}>
