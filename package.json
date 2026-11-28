@@ -1,0 +1,12 @@
+{
+  "name": "ephicasse",
+  "private": true,
+  "description": "Ephicasse — gestionnaire de projets à cartes, connecté à Claude",
+  "scripts": {
+    "install:all": "npm install --prefix app && npm install --prefix mcp-server",
+    "dev": "npm run dev --prefix app",
+    "build": "npm run build --prefix app && npm run build --prefix mcp-server",
+    "build:app": "npm run build --prefix app",
+    "build:mcp": "npm run build --prefix mcp-server"
+  }
+}
