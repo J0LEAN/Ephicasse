@@ -1,5 +1,5 @@
 # Publie la version web d'Ephicasse sur GitHub Pages à chaque mise à jour de main.
-# Adresse : https://<compte>.github.io/<dépôt>/
+# Adresse : https://pepouzeapp.com/Ephicasse/ (domaine relié à GitHub Pages)
 #
 # Facultatif : pour que l'app aille directement à la page de connexion (sans
 # demander l'URL et la clé Supabase dans chaque navigateur), crée deux variables
