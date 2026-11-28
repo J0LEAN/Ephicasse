@@ -110,8 +110,6 @@ export function OverviewTab({ project }: { project: Project; tabs: ProjectTab[] 
     <div className="overview">
       <section>
         <div className="section-head">
-          <h2>Accès rapides</h2>
-          <span className="muted small">Un clic ouvre le lien dans un nouvel onglet</span>
           <span className="spacer" />
           <div className="segmented" role="group" aria-label="Affichage">
             <button className={view === 'cards' ? 'active' : ''} onClick={() => changeView('cards')}>
