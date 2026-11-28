@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ExternalLink } from 'lucide-react';
 
+const SCHEMA_URL = 'https://github.com/J0LEAN/Ephicasse/blob/main/supabase/migrations/20261128000000_init.sql';
+
 /** Formulaire "adresse du projet Supabase + clé publique". */
 export function CloudForm({
   initialUrl = '',
@@ -52,7 +54,11 @@ export function CloudForm({
           puis un nouveau projet.
         </li>
         <li>
-          Dans <em>SQL Editor</em>, collez le contenu du fichier <code>supabase/migrations/…_init.sql</code> et cliquez sur <em>Run</em>.
+          Dans <em>SQL Editor</em>, collez le contenu du{' '}
+          <a href={SCHEMA_URL} target="_blank" rel="noopener noreferrer">
+            fichier de schéma <ExternalLink size={12} />
+          </a>{' '}
+          (<code>supabase/migrations/…_init.sql</code>) et cliquez sur <em>Run</em>.
         </li>
         <li>
           Dans <em>Project Settings → API</em>, copiez l’<strong>URL du projet</strong> et la clé <strong>anon / publishable</strong>.

@@ -2,6 +2,8 @@
 
 Gestionnaire de projets à **cartes** (dans l'esprit de Trello), pensé pour l'ordinateur et connecté à **Claude**.
 
+**Version web : <https://j0lean.github.io/Ephicasse/>** — rien à installer, elle s'ouvre dans le navigateur et se met à jour toute seule à chaque modification du code. La mise en ligne demande deux clics, une seule fois : voir [« Version web »](#1-version-web-rien-à-installer).
+
 Chaque projet est une case sur la page d'accueil. Un clic l'ouvre, avec :
 
 - **Vue d'ensemble** : des accès rapides vers ton site web, la boîte mail du projet, Facebook, Instagram, le Play Store, GitHub…, plus un résumé du tableau, des derniers chiffres et des fichiers.
@@ -21,17 +23,20 @@ Chaque projet est une case sur la page d'accueil. Un clic l'ouvre, avec :
 | `mcp-server/` | Le serveur MCP qui connecte Claude Desktop / Claude Code à tes projets ([son README](mcp-server/README.md)). |
 | `supabase/migrations/` | Le schéma de la base de données à exécuter une fois dans Supabase. |
 
-## 1. Essayer tout de suite (mode local)
+## 1. Version web (rien à installer)
 
-Il faut [Node.js](https://nodejs.org) 20 ou plus récent.
+L'app est publiée automatiquement sur **GitHub Pages**, gratuit pour un dépôt public, à l'adresse <https://j0lean.github.io/Ephicasse/>. À chaque mise à jour de la branche `main`, le workflow [`Publier la version web`](.github/workflows/deploy-web.yml) reconstruit le site en une minute environ.
 
-```bash
-cd app
-npm install
-npm run dev
-```
+**À faire une seule fois :**
 
-Ouvre <http://localhost:5173> puis choisis **« Essayer en local »**. Les données restent dans ce navigateur, et un projet d'exemple est créé pour découvrir l'app.
+1. Sur GitHub, ouvre **Settings → Pages**. Dans *Build and deployment → Source*, choisis **GitHub Actions**.
+2. Fusionne le code dans `main` (pull request). Dans l'onglet **Actions**, le workflow « Publier la version web » se lance. Quand il est vert, le site est en ligne.
+
+En ouvrant le site pour la première fois, tu choisis entre le **cloud gratuit** (section 2) et l'**essai local** : les données restent alors dans ce navigateur, avec un projet d'exemple.
+
+**Facultatif, pour ne plus jamais saisir l'URL et la clé Supabase :** dans **Settings → Secrets and variables → Actions → Variables**, crée `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, puis relance le workflow (*Actions → Publier la version web → Run workflow*). L'app ira alors directement à la page de connexion, sur n'importe quel ordinateur. Ces deux valeurs sont publiques par nature : la sécurité repose sur la connexion et la Row Level Security.
+
+**L'installer comme une application** : ouvre le site dans Chrome ou Edge, puis clique sur l'icône **« Installer »** dans la barre d'adresse. Ephicasse s'ouvre alors dans sa propre fenêtre, avec son icône, et reste à jour automatiquement.
 
 ## 2. Le cloud gratuit : Supabase
 
@@ -43,15 +48,8 @@ Pour retrouver tes projets sur tous tes appareils et laisser Claude travailler d
    - la mise à jour en temps réel ;
    - l'espace de stockage des fichiers.
 3. Va dans **Project Settings → API** et copie l'**URL du projet** et la clé **anon / publishable**. N'utilise jamais la clé `service_role` / `secret` dans l'app.
-4. Dans **Authentication → URL Configuration**, mets l'adresse de ton app dans **Site URL** (par exemple `http://localhost:5173` pour commencer). Le lien de l'e-mail de confirmation de compte ramènera à cette adresse.
+4. Dans **Authentication → URL Configuration**, mets `https://j0lean.github.io/Ephicasse/` dans **Site URL**. Le lien de l'e-mail de confirmation de compte ramènera à cette adresse.
 5. Dans Ephicasse, choisis **« Connecter mon cloud gratuit »**, colle l'URL et la clé, puis crée ton compte.
-
-Tu peux aussi pré-remplir l'URL et la clé avec un fichier `app/.env` :
-
-```bash
-VITE_SUPABASE_URL=https://xxxxxxxx.supabase.co
-VITE_SUPABASE_ANON_KEY=ta-cle-anon-ou-publishable
-```
 
 **Limites de l'offre gratuite** (à vérifier sur [supabase.com/pricing](https://supabase.com/pricing), elles peuvent changer) :
 
@@ -59,23 +57,28 @@ VITE_SUPABASE_ANON_KEY=ta-cle-anon-ou-publishable
 - **1 Go de stockage de fichiers**, 50 Mo maximum par fichier. Les vidéos remplissent vite cet espace : l'onglet Fichiers affiche l'espace utilisé ;
 - un projet gratuit inutilisé pendant une semaine est mis en pause. Il suffit de le relancer depuis le tableau de bord Supabase.
 
-## 3. Mettre l'app en ligne (gratuit)
+## 3. Pour développer (facultatif)
 
-L'app est un site statique. Elle s'héberge gratuitement sur **Vercel**, **Netlify** ou **Cloudflare Pages** :
+Seulement pour modifier le code. Il faut [Node.js](https://nodejs.org) 20 ou plus récent.
 
-| Réglage | Valeur |
-| --- | --- |
-| Dossier racine | `app` |
-| Commande de build | `npm run build` |
-| Dossier publié | `dist` |
+```bash
+cd app
+npm install
+npm run dev
+```
 
-Ajoute ensuite l'adresse obtenue dans **Site URL** (étape 2.4).
+L'app tourne alors sur <http://localhost:5173>. Un fichier `app/.env` peut pré-remplir le cloud :
 
-**L'installer comme une application sur l'ordinateur** : ouvre Ephicasse dans Chrome ou Edge, puis clique sur l'icône **« Installer »** dans la barre d'adresse. L'app s'ouvre alors dans sa propre fenêtre, avec son icône.
+```bash
+VITE_SUPABASE_URL=https://xxxxxxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=ta-cle-anon-ou-publishable
+```
+
+Autres hébergeurs gratuits possibles (Vercel, Netlify, Cloudflare Pages) : dossier racine `app`, commande `npm run build`, dossier publié `dist`.
 
 ## 4. Connecter Claude
 
-Tout est expliqué dans l'app (**Connecter Claude**, en bas de la barre latérale) et dans [`mcp-server/README.md`](mcp-server/README.md). En résumé :
+Tout est expliqué dans l'app (**Connecter Claude**, en bas de la barre latérale) et dans [`mcp-server/README.md`](mcp-server/README.md). Cette installation se fait **une seule fois** par ordinateur : ensuite Claude Desktop lance le serveur tout seul. En résumé :
 
 ```bash
 cd mcp-server

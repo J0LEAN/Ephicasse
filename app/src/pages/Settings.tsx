@@ -213,7 +213,11 @@ function ClaudeSection() {
           .
         </li>
         <li>
-          <strong>Compilez le serveur MCP</strong> : dans un terminal, ouvrez le dossier <code>Ephicasse/mcp-server</code> puis lancez{' '}
+          <strong>Récupérez le code et compilez le serveur MCP</strong> (une seule fois) : téléchargez le dépôt depuis{' '}
+          <a href="https://github.com/J0LEAN/Ephicasse" target="_blank" rel="noopener noreferrer">
+            GitHub
+          </a>{' '}
+          (bouton <em>Code → Download ZIP</em>), puis dans un terminal ouvrez le dossier <code>Ephicasse/mcp-server</code> et lancez{' '}
           <code>npm install</code> puis <code>npm run build</code>.
         </li>
         <li>
