@@ -2081,3 +2081,118 @@ textarea {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+
+/* --- Vue graphique des accès rapides ---------------------------------------- */
+.graph {
+  position: relative;
+  height: 480px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  box-shadow: var(--shadow-sm);
+  overflow: hidden;
+}
+.graph-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.graph-center,
+.graph-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.graph-center {
+  left: 50%;
+  top: 50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  width: 132px;
+  height: 132px;
+  padding: 10px;
+  border: 3px solid;
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  text-align: center;
+}
+.graph-center strong {
+  max-width: 110px;
+  font-size: 13px;
+}
+.graph-logo {
+  font-size: 44px;
+  line-height: 1;
+}
+.graph-node {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 200px;
+  padding: 6px 6px 6px 8px;
+  background: var(--surface);
+  border: 2px solid var(--border-strong);
+  border-radius: 12px;
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.12s, transform 0.12s;
+}
+.graph-node:hover {
+  box-shadow: var(--shadow-lg);
+  transform: translate(-50%, -50%) scale(1.04);
+}
+.graph-node a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  color: var(--text);
+  font-weight: 600;
+}
+.graph-node a:hover {
+  text-decoration: none;
+}
+.graph-icon {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 9px;
+  flex-shrink: 0;
+}
+.graph-edit {
+  width: 24px;
+  height: 24px;
+  opacity: 0;
+}
+.graph-node:hover .graph-edit,
+.graph-node:focus-within .graph-edit {
+  opacity: 1;
+}
+.graph-add {
+  gap: 6px;
+  padding: 8px 12px;
+  border-style: dashed;
+  color: var(--text-2);
+  font-weight: 600;
+  cursor: pointer;
+}
+.graph-add:hover {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+@media (max-width: 760px) {
+  .graph {
+    height: 420px;
+  }
+  .graph-node span.truncate {
+    display: none;
+  }
+  .graph-center {
+    width: 100px;
+    height: 100px;
+  }
+}
