@@ -13,6 +13,7 @@ Chaque projet est une case sur la page d'accueil. Un clic l'ouvre, avec :
   - **Coffre-fort** : mots de passe et clés d'API, **chiffrés dans ton navigateur** avec un mot de passe maître. Ni le cloud ni Claude ne peuvent les lire.
   - **Fichiers** : images, vidéos, documents, et les créations de Claude (pages HTML, SVG…), avec un aperçu.
   - **Notes** : un bloc-notes libre.
+- **Publications** : écrire une fois le texte d'une vidéo, la publier réseau par réseau en quelques clics (YouTube, TikTok, Instagram, Facebook, X, LinkedIn, Threads) ou la **programmer** : rappel à l'heure prévue, ajout à l'agenda du téléphone, et Claude peut aussi programmer. La première fois, l'app donne un petit script à exécuter dans Supabase.
 - **Claude**, connecté par un serveur MCP : il peut créer des projets et des cartes, ajouter des liens, remplir les dashboards, écrire dans les notes et déposer ses fichiers. Tout ce qu'il crée est marqué « Claude ».
 
 ## Organisation du dépôt

@@ -1,6 +1,7 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { Cloud, HardDrive, LayoutGrid, Plus, Settings as SettingsIcon, Sparkles } from 'lucide-react';
-import { useState } from 'react';
+import { CalendarClock, Cloud, HardDrive, LayoutGrid, Plus, Settings as SettingsIcon, Sparkles } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { useToast } from './Toast';
 import { useBackend, useRows } from '../lib/hooks';
 import { NewProjectModal } from './NewProjectModal';
 
@@ -9,6 +10,7 @@ export function Layout() {
   const navigate = useNavigate();
   const { rows: projects } = useRows('projects', { archived: false }, { column: 'position' });
   const [creating, setCreating] = useState(false);
+  const dueCount = usePublishReminders();
 
   return (
     <div className="app">
@@ -21,6 +23,10 @@ export function Layout() {
         <nav className="side-nav">
           <NavLink to="/" end className="side-link">
             <LayoutGrid size={17} /> Mes projets
+          </NavLink>
+          <NavLink to="/planning" className="side-link">
+            <CalendarClock size={17} /> Publications
+            {dueCount > 0 && <span className="side-badge">{dueCount}</span>}
           </NavLink>
         </nav>
 
@@ -73,4 +79,50 @@ export function Layout() {
       )}
     </div>
   );
+}
+
+const NOTIFIED_KEY = 'ephicasse.notifiedPosts';
+
+/** Rappels : à l'heure prévue, un message (et une notification si autorisée) invite à publier. */
+function usePublishReminders(): number {
+  const navigate = useNavigate();
+  const toast = useToast();
+  const { rows: posts } = useRows('scheduled_posts', { status: 'planned' });
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    const t = setInterval(() => setNow(Date.now()), 30_000);
+    return () => clearInterval(t);
+  }, []);
+
+  const due = posts.filter((p) => Date.parse(p.scheduled_at) <= now);
+
+  useEffect(() => {
+    let seen: string[] = [];
+    try {
+      seen = JSON.parse(localStorage.getItem(NOTIFIED_KEY) ?? '[]') as string[];
+    } catch {
+      /* ignore */
+    }
+    const fresh = due.filter((p) => !seen.includes(p.id));
+    if (!fresh.length) return;
+    for (const p of fresh) {
+      const title = p.title || 'Publication';
+      toast(`C’est l’heure de publier « ${title} » — ouvre Publications`, 'success');
+      if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+        const n = new Notification('Ephicasse — à publier', { body: title, tag: p.id });
+        n.onclick = () => {
+          window.focus();
+          navigate('/planning');
+        };
+      }
+    }
+    try {
+      localStorage.setItem(NOTIFIED_KEY, JSON.stringify([...seen, ...fresh.map((p) => p.id)].slice(-200)));
+    } catch {
+      /* ignore */
+    }
+  }, [due, navigate, toast]);
+
+  return due.length;
 }

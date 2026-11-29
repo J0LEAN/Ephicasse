@@ -1,3 +1,4 @@
+import { Planning } from './pages/Planning';
 import { useEffect, useMemo, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -107,6 +108,7 @@ function Shell({ backend, setConfig }: { backend: Backend; setConfig: (c: AppCon
             <Route index element={<Home />} />
             <Route path="p/:projectId" element={<ProjectPage />} />
             <Route path="p/:projectId/:tabId" element={<ProjectPage />} />
+            <Route path="planning" element={<Planning />} />
             <Route path="settings" element={<Settings setConfig={setConfig} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

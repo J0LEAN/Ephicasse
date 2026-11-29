@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from 'react';
-import { Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, ExternalLink, Share2 } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { CalendarClock, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, ExternalLink, Share2 } from 'lucide-react';
 import { useBackend, useRows } from '../lib/hooks';
 import { linkType } from '../lib/linkTypes';
-import type { FileRow, LinkKind, Project } from '../lib/types';
+import type { FileRow, LinkKind, Project, ScheduledPost } from '../lib/types';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 
@@ -19,7 +19,7 @@ interface Network {
   hint: string;
 }
 
-const NETWORKS: Network[] = [
+export const NETWORKS: Network[] = [
   { id: 'youtube', kind: 'youtube', label: 'YouTube', limit: 5000, url: () => 'https://www.youtube.com/upload', hint: 'Glisse la vidéo, colle le titre puis la description.' },
   { id: 'tiktok', kind: 'tiktok', label: 'TikTok', limit: 2200, url: () => 'https://www.tiktok.com/tiktokstudio/upload', hint: 'Glisse la vidéo puis colle la légende.' },
   { id: 'instagram', kind: 'instagram', label: 'Instagram', limit: 2200, url: () => 'https://www.instagram.com/', hint: 'Clique sur « + Créer », choisis la vidéo puis colle la légende.' },
@@ -78,16 +78,62 @@ function buildText(net: Network, d: Draft): string {
   return [body.slice(0, room).trimEnd() + '…', tags].filter(Boolean).join('\n\n');
 }
 
-export function PublishModal({ project, file, onClose }: { project: Project; file: FileRow; onClose: () => void }) {
+/** Date locale au format attendu par <input type="datetime-local">. */
+export function toLocalInput(d: Date): string {
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+
+export function formatWhen(iso: string): string {
+  return new Date(iso).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+}
+
+function tomorrowEvening(): string {
+  const d = new Date();
+  d.setDate(d.getDate() + 1);
+  d.setHours(18, 0, 0, 0);
+  return toLocalInput(d);
+}
+
+export function PublishModal({
+  project,
+  file,
+  post,
+  onClose,
+  startScheduling = false,
+}: {
+  project: Project;
+  file: FileRow | null;
+  /** Publication programmée : le brouillon est alors enregistré dans le cloud. */
+  post?: ScheduledPost;
+  onClose: () => void;
+  /** Ouvre directement le choix de la date (création depuis la page Publications). */
+  startScheduling?: boolean;
+}) {
   const backend = useBackend();
   const toast = useToast();
   const { rows: links } = useRows('project_links', { project_id: project.id });
+  const localKey = draftKey(file?.id ?? `project-${project.id}`);
+  const [scheduling, setScheduling] = useState(startScheduling);
+  const [when, setWhen] = useState(tomorrowEvening);
+  const [status, setStatus] = useState(post?.status ?? 'planned');
+  const saveTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const [draft, setDraft] = useState<Draft>(() => {
-    const saved = readJson<Draft>(draftKey(file.id));
+    if (post) {
+      return {
+        title: post.title,
+        description: post.description,
+        hashtags: post.hashtags,
+        selected: post.networks,
+        overrides: post.overrides ?? {},
+        done: post.done ?? [],
+      };
+    }
+    const saved = readJson<Draft>(localKey);
     if (saved) return saved;
     return {
-      title: file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
-      description: file.description ?? '',
+      title: (file?.name ?? '').replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' '),
+      description: file?.description ?? '',
       hashtags: '',
       selected: readJson<string[]>(SELECTED_KEY) ?? [],
       overrides: {},
@@ -108,9 +154,68 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
   }, [links, draft.selected.length]);
 
   useEffect(() => {
-    writeJson(draftKey(file.id), draft);
     writeJson(SELECTED_KEY, draft.selected);
-  }, [draft, file.id]);
+    if (!post) {
+      writeJson(localKey, draft);
+      return;
+    }
+    clearTimeout(saveTimer.current);
+    saveTimer.current = setTimeout(() => {
+      void backend
+        .update('scheduled_posts', post.id, {
+          title: draft.title,
+          description: draft.description,
+          hashtags: draft.hashtags,
+          networks: draft.selected,
+          overrides: draft.overrides,
+          done: draft.done,
+        })
+        .catch((e: Error) => toast(e.message, 'error'));
+    }, 500);
+    return () => clearTimeout(saveTimer.current);
+  }, [draft, localKey, post, backend, toast]);
+
+  const setPostStatus = async (s: 'planned' | 'published') => {
+    if (!post) return;
+    setStatus(s);
+    await backend.update('scheduled_posts', post.id, { status: s });
+    if (s === 'published') toast('Publication marquée comme faite', 'success');
+  };
+
+  const schedule = async () => {
+    const date = new Date(when);
+    if (Number.isNaN(date.getTime())) return toast('Choisis une date et une heure.', 'error');
+    if (!draft.selected.length) return toast('Choisis au moins un réseau.', 'error');
+    try {
+      await backend.insert('scheduled_posts', {
+        project_id: project.id,
+        file_id: file?.id ?? null,
+        title: draft.title,
+        description: draft.description,
+        hashtags: draft.hashtags,
+        networks: draft.selected,
+        overrides: draft.overrides,
+        done: [],
+        scheduled_at: date.toISOString(),
+        status: 'planned',
+        created_by: 'user',
+      });
+    } catch (e) {
+      const msg = (e as Error).message;
+      toast(
+        msg.includes('scheduled_posts') ? 'La table des publications n’existe pas encore : ouvre la page Publications pour la créer.' : msg,
+        'error',
+      );
+      return;
+    }
+    try {
+      localStorage.removeItem(localKey);
+    } catch {
+      /* ignore */
+    }
+    toast(`Publication programmée ${formatWhen(date.toISOString())}`, 'success');
+    onClose();
+  };
 
   const set = (patch: Partial<Draft>) => setDraft((d) => ({ ...d, ...patch }));
   const textFor = (n: Network) => draft.overrides[n.id] ?? buildText(n, draft);
@@ -126,6 +231,7 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
   }, []);
 
   const getVideo = async (): Promise<File | null> => {
+    if (!file) return null;
     if (videoReady) return videoReady;
     setLoadingVideo(true);
     try {
@@ -147,7 +253,7 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
     const url = URL.createObjectURL(f);
     const a = document.createElement('a');
     a.href = url;
-    a.download = file.name;
+    a.download = f.name;
     a.click();
     setTimeout(() => URL.revokeObjectURL(url), 10000);
   };
@@ -178,7 +284,11 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
     const text = textFor(n);
     if (!n.prefill) await copy(text, n.id);
     window.open(n.url(text), '_blank', 'noopener');
-    if (!draft.done.includes(n.id)) set({ done: [...draft.done, n.id] });
+    if (!draft.done.includes(n.id)) {
+      const done = [...draft.done, n.id];
+      set({ done });
+      if (post && status === 'planned' && draft.selected.every((id) => done.includes(id))) void setPostStatus('published');
+    }
   };
 
   const toggleNetwork = (id: string) =>
@@ -186,27 +296,59 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
 
   return (
     <Modal
-      title="Publier sur les réseaux"
+      title={post ? `Publication du ${formatWhen(post.scheduled_at)}` : 'Publier sur les réseaux'}
       onClose={onClose}
       size="lg"
       footer={
-        <>
-          <span className="muted small">
-            {chosen.length ? `${doneCount} / ${chosen.length} réseau${chosen.length > 1 ? 'x' : ''} ouvert${doneCount > 1 ? 's' : ''}` : 'Choisis au moins un réseau'}
-          </span>
-          <span className="spacer" />
-          {draft.done.length > 0 && (
-            <button className="btn ghost" onClick={() => set({ done: [] })}>
-              Recommencer
+        scheduling ? (
+          <>
+            <CalendarClock size={16} />
+            <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="when-input" />
+            <span className="spacer" />
+            <button className="btn ghost" onClick={() => setScheduling(false)}>
+              Annuler
             </button>
-          )}
-          <button className="btn primary" onClick={onClose}>
-            Terminé
-          </button>
-        </>
+            <button className="btn primary" onClick={() => void schedule()}>
+              Programmer
+            </button>
+          </>
+        ) : (
+          <>
+            <span className="muted small">
+              {chosen.length
+                ? `${doneCount} / ${chosen.length} réseau${chosen.length > 1 ? 'x' : ''} ouvert${doneCount > 1 ? 's' : ''}`
+                : 'Choisis au moins un réseau'}
+            </span>
+            <span className="spacer" />
+            {draft.done.length > 0 && (
+              <button className="btn ghost" onClick={() => set({ done: [] })}>
+                Recommencer
+              </button>
+            )}
+            {!post && (
+              <button className="btn" onClick={() => setScheduling(true)}>
+                <CalendarClock size={15} /> Programmer…
+              </button>
+            )}
+            {post && status === 'planned' && (
+              <button className="btn" onClick={() => void setPostStatus('published')}>
+                <Check size={15} /> Marquer comme publiée
+              </button>
+            )}
+            {post && status === 'published' && (
+              <button className="btn ghost" onClick={() => void setPostStatus('planned')}>
+                Remettre à publier
+              </button>
+            )}
+            <button className="btn primary" onClick={onClose}>
+              Terminé
+            </button>
+          </>
+        )
       }
     >
       <div className="publish">
+        {file && (
         <section className="publish-step">
           <h3>1. La vidéo</h3>
           <p className="muted small">
@@ -223,9 +365,10 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
             )}
           </div>
         </section>
+        )}
 
         <section className="publish-step">
-          <h3>2. Le texte, écrit une seule fois</h3>
+          <h3>{file ? '2. ' : '1. '}Le texte, écrit une seule fois</h3>
           <label className="field">
             <span>Titre (YouTube)</span>
             <input value={draft.title} maxLength={100} onChange={(e) => set({ title: e.target.value })} />
@@ -245,7 +388,7 @@ export function PublishModal({ project, file, onClose }: { project: Project; fil
         </section>
 
         <section className="publish-step">
-          <h3>3. Les réseaux</h3>
+          <h3>{file ? '3. ' : '2. '}Les réseaux</h3>
           <div className="net-chips">
             {NETWORKS.map((n) => {
               const t = linkType(n.kind);
