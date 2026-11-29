@@ -2222,3 +2222,20 @@ textarea {
 .token-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
 .spin { animation: spin 1s linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
+
+/* Publication sur les réseaux */
+.publish { display: flex; flex-direction: column; gap: 20px; }
+.publish-step { display: flex; flex-direction: column; gap: 10px; }
+.publish-step h3 { font-size: 15px; }
+.net-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.net-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; font: inherit; font-size: 13px; }
+.net-chip.on { font-weight: 600; background: var(--surface); border-width: 2px; padding: 5px 11px; }
+.net-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.net-row { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+.net-row.done { opacity: 0.75; }
+.net-row-head { display: flex; align-items: center; gap: 10px; }
+.net-row-head .graph-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+.net-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.net-row-body { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.net-row-body textarea { width: 100%; }
+.text-danger { color: var(--danger, #d93d3d); }

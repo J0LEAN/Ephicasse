@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Code2, Download, File, FileText, Film, ImageIcon, Pencil, Play, Sparkles, Trash2, Upload } from 'lucide-react';
+import { Code2, Download, File, FileText, Film, ImageIcon, Pencil, Play, Send, Sparkles, Trash2, Upload } from 'lucide-react';
 import { useBackend, useRows } from '../lib/hooks';
 import { formatBytes, formatDate, safeFileName } from '../lib/ops';
 import type { FileRow, Project } from '../lib/types';
 import { Modal, useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
+import { PublishModal } from '../components/PublishModal';
 
 const MAX_SIZE = 50 * 1024 * 1024; // limite par fichier de l'offre gratuite Supabase
 const FREE_QUOTA = 1024 ** 3; // 1 Go de stockage gratuit
@@ -50,6 +51,7 @@ export function FilesTab({ project }: { project: Project }) {
   const [dragging, setDragging] = useState(false);
   const [uploading, setUploading] = useState<string[]>([]);
   const [preview, setPreview] = useState<FileRow | null>(null);
+  const [publishing, setPublishing] = useState<FileRow | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   const pathsKey = files.map((f) => f.path).join('|');
@@ -237,8 +239,18 @@ export function FilesTab({ project }: { project: Project }) {
           onClose={() => setPreview(null)}
           onDownload={() => void download(preview)}
           onDelete={() => void remove(preview)}
+          onPublish={
+            fileCategory(preview) === 'video'
+              ? () => {
+                  setPublishing(preview);
+                  setPreview(null);
+                }
+              : undefined
+          }
         />
       )}
+
+      {publishing && <PublishModal project={project} file={publishing} onClose={() => setPublishing(null)} />}
     </div>
   );
 }
@@ -249,12 +261,14 @@ function FilePreview({
   onClose,
   onDownload,
   onDelete,
+  onPublish,
 }: {
   file: FileRow;
   url?: string;
   onClose: () => void;
   onDownload: () => void;
   onDelete: () => void;
+  onPublish?: () => void;
 }) {
   const backend = useBackend();
   const toast = useToast();
@@ -301,9 +315,14 @@ function FilePreview({
           <button className="btn" onClick={() => setRenaming((r) => !r)}>
             <Pencil size={15} /> Renommer / décrire
           </button>
-          <button className="btn primary" onClick={onDownload}>
+          <button className={`btn ${onPublish ? '' : 'primary'}`} onClick={onDownload}>
             <Download size={15} /> Télécharger
           </button>
+          {onPublish && (
+            <button className="btn primary" onClick={onPublish}>
+              <Send size={15} /> Publier sur les réseaux
+            </button>
+          )}
         </>
       }
     >
