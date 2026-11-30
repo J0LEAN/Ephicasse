@@ -2272,3 +2272,5 @@ textarea {
 .side-install { background: none; border: 0; font: inherit; cursor: pointer; width: 100%; text-align: left; color: var(--accent, #257de0); font-weight: 600; }
 .update-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft, #e6f0fc); color: var(--text); font-size: 14px; }
 .update-banner .btn { margin-left: auto; }
+.desktop-download { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
+.desktop-download .btn { align-self: flex-start; text-decoration: none; }

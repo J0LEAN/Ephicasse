@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Download } from 'lucide-react';
 import { Modal } from './Modal';
-import { isIOS, promptInstall, useAppStatus } from '../lib/appUpdate';
+import { DESKTOP_DOWNLOAD, DESKTOP_DOWNLOAD_MAC, isIOS, promptInstall, useAppStatus } from '../lib/appUpdate';
 
 /** Étapes d'installation selon le navigateur, quand il ne propose pas l'installation directe. */
 function InstallHelp() {
@@ -29,32 +29,46 @@ function InstallHelp() {
       </ol>
     );
   }
+  const mac = /macintosh/i.test(ua);
+  const desktopApp = (
+    <div className="desktop-download">
+      <a className="btn primary" href={mac ? DESKTOP_DOWNLOAD_MAC : DESKTOP_DOWNLOAD}>
+        <Download size={16} /> Télécharger Ephicasse pour {mac ? 'Mac' : 'Windows'}
+      </a>
+      <p className="muted small">
+        Une vraie application, qui s’ouvre sans navigateur et se met à jour toute seule.
+        {!mac && ' Si Windows affiche « Windows a protégé votre ordinateur » : Informations complémentaires → Exécuter quand même.'}
+        {mac && ' Au premier lancement : clic droit sur Ephicasse → Ouvrir.'}
+      </p>
+      <p className="muted small">Ou, sans rien télécharger :</p>
+    </div>
+  );
   if (firefox) {
-    return <p>Firefox sur ordinateur ne sait pas installer les applications web. Ouvre ce site dans <strong>Chrome</strong> ou <strong>Edge</strong>, puis reclique sur « Installer l’app ».</p>;
+    return <>{desktopApp}<p>Firefox sur ordinateur ne sait pas installer les applications web. Ouvre ce site dans <strong>Chrome</strong> ou <strong>Edge</strong>, puis reclique sur « Installer l’app ».</p></>;
   }
   if (safari) {
     return (
-      <ol className="steps">
+      <>{desktopApp}<ol className="steps">
         <li>Dans la barre de menus de Safari : <strong>Fichier → Ajouter au Dock…</strong></li>
         <li>Clique sur <strong>Ajouter</strong>.</li>
-      </ol>
+      </ol></>
     );
   }
   if (edge) {
     return (
-      <ol className="steps">
+      <>{desktopApp}<ol className="steps">
         <li>Clique sur le menu <strong>…</strong> en haut à droite d’Edge.</li>
         <li><strong>Applications → Installer ce site en tant qu’application</strong>.</li>
-      </ol>
+      </ol></>
     );
   }
   return (
-    <ol className="steps">
+    <>{desktopApp}<ol className="steps">
       <li>Regarde à droite de la barre d’adresse de Chrome : clique sur l’icône <strong>Installer</strong> (écran avec une flèche).</li>
       <li>
         Sinon : menu <strong>⋮</strong> → <strong>Caster, enregistrer et partager → Installer la page en tant qu’application</strong>.
       </li>
-    </ol>
+    </ol></>
   );
 }
 
@@ -67,7 +81,7 @@ export function InstallButton({ className = 'side-link side-install' }: { classN
       <button
         className={className}
         onClick={async () => {
-          if (app.canInstall && (await promptInstall())) return;
+          if (app.canInstall && (isIOS() || /android/i.test(navigator.userAgent)) && (await promptInstall())) return;
           setHelp(true);
         }}
       >

@@ -1,0 +1,48 @@
+{
+  "name": "ephicasse-desktop",
+  "productName": "Ephicasse",
+  "version": "1.0.0",
+  "description": "Ephicasse pour ordinateur",
+  "main": "main.js",
+  "private": true,
+  "author": "Ephicasse",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --publish never"
+  },
+  "devDependencies": {
+    "electron": "38.2.0",
+    "electron-builder": "26.0.12"
+  },
+  "build": {
+    "appId": "com.ephicasse.desktop",
+    "productName": "Ephicasse",
+    "files": [
+      "main.js",
+      "offline.html",
+      "icon.png"
+    ],
+    "icon": "icon.png",
+    "win": {
+      "target": "nsis",
+      "artifactName": "Ephicasse-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Ephicasse"
+    },
+    "mac": {
+      "target": "dmg",
+      "artifactName": "Ephicasse.${ext}",
+      "category": "public.app-category.productivity"
+    },
+    "linux": {
+      "target": "AppImage",
+      "artifactName": "Ephicasse.${ext}"
+    },
+    "publish": null
+  }
+}
