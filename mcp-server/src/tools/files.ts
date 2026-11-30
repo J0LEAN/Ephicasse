@@ -69,7 +69,7 @@ async function storeFile(
   }
 }
 
-export function registerFileTools(server: McpServer): void {
+export function registerFileTools(server: McpServer, opts: { localFiles?: boolean } = {}): void {
   defineTool(
     server,
     "ephicasse_save_file",
@@ -101,6 +101,7 @@ export function registerFileTools(server: McpServer): void {
     },
   );
 
+  if (opts.localFiles !== false) {
   defineTool(
     server,
     "ephicasse_upload_local_file",
@@ -134,6 +135,7 @@ export function registerFileTools(server: McpServer): void {
       return { message: `Fichier « ${f.name} » envoyé dans « ${p.name} » (${formatBytes(data.byteLength)}).`, file: fileOut(f) };
     },
   );
+  }
 
   defineTool(
     server,

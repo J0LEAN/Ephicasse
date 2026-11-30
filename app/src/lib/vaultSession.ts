@@ -20,6 +20,8 @@ export function setVaultKey(k: CryptoKey) {
 
 export function lockVault() {
   key = null;
+  pinOkUntil = 0;
+  pinFailures = 0;
   clearTimeout(timer);
   notify();
 }
@@ -40,4 +42,29 @@ export function useVaultKey(): CryptoKey | null {
     };
   }, []);
   return k;
+}
+
+// --- Code PIN : 2e verrou, demandé pour afficher / copier un secret ---------------
+// La fenêtre « PIN validé » dure 1 minute ; 5 erreurs reverrouillent le coffre
+// (le mot de passe maître est alors redemandé).
+const PIN_WINDOW_MS = 60 * 1000;
+export const MAX_PIN_FAILURES = 5;
+let pinOkUntil = 0;
+let pinFailures = 0;
+
+export function pinUnlocked(): boolean {
+  return Date.now() < pinOkUntil;
+}
+
+export function markPinOk() {
+  pinOkUntil = Date.now() + PIN_WINDOW_MS;
+  pinFailures = 0;
+}
+
+/** Enregistre un échec ; renvoie le nombre d'essais restants (0 = coffre reverrouillé). */
+export function registerPinFailure(): number {
+  pinFailures += 1;
+  const left = MAX_PIN_FAILURES - pinFailures;
+  if (left <= 0) lockVault();
+  return Math.max(0, left);
 }

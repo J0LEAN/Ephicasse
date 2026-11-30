@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Cloud, Copy, Download, HardDrive, LogOut, Monitor, Moon, Sparkles, Sun } from 'lucide-react';
+import { Check, Cloud, Copy, Download, ExternalLink, HardDrive, LogOut, Monitor, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
 import { useBackend } from '../lib/hooks';
 import { loadConfig, type AppConfig } from '../lib/config';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
 import { lockVault } from '../lib/vaultSession';
 import type { TableName } from '../lib/types';
 import { CloudForm } from '../components/CloudForm';
+import { ClaudeConnector } from '../components/ClaudeConnector';
+import { signupsDisabled, supabaseProjectRef } from '../lib/signups';
 import { useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
 
@@ -142,8 +144,64 @@ export function Settings({ setConfig }: { setConfig: (c: AppConfig | null) => vo
         </div>
       </section>
 
+      {backend.mode === 'supabase' && config && <PersonalSection url={config.supabaseUrl ?? ''} anonKey={config.supabaseAnonKey ?? ''} />}
+
       <ClaudeSection />
     </div>
+  );
+}
+
+/** Usage personnel : vérifie que personne d'autre ne peut créer de compte sur ce cloud. */
+function PersonalSection({ url, anonKey }: { url: string; anonKey: string }) {
+  const [closed, setClosed] = useState<boolean | null | undefined>(undefined);
+  const check = () => {
+    setClosed(undefined);
+    void signupsDisabled(url, anonKey).then(setClosed);
+  };
+  useEffect(check, [url, anonKey]); // eslint-disable-line react-hooks/exhaustive-deps
+  const ref = supabaseProjectRef(url);
+  return (
+    <section className="panel">
+      <h2>Usage personnel</h2>
+      {closed === true ? (
+        <p>
+          <ShieldCheck size={15} className="inline-icon ok-mark" /> <strong>Inscriptions fermées</strong> — tu es le seul à pouvoir te connecter à
+          ton Ephicasse. La page de connexion n’affiche plus « Créer un compte ».
+        </p>
+      ) : (
+        <>
+          <p>
+            {closed === false ? (
+              <>
+                <strong>Inscriptions encore ouvertes</strong> : n’importe qui trouvant l’adresse du site pourrait créer un compte (il ne verrait
+                pas tes données, mais occuperait ton cloud).
+              </>
+            ) : closed === undefined ? (
+              'Vérification…'
+            ) : (
+              'Impossible de vérifier l’état des inscriptions.'
+            )}
+          </p>
+          <ol className="steps">
+            <li>
+              Ouvre{' '}
+              <a href={ref ? `https://supabase.com/dashboard/project/${ref}/auth/providers` : 'https://supabase.com/dashboard'} target="_blank" rel="noopener noreferrer">
+                Supabase → Authentication → Sign In / Providers <ExternalLink size={12} />
+              </a>
+              .
+            </li>
+            <li>
+              Désactive <em>Allow new users to sign up</em> puis enregistre (ton compte existant continue de fonctionner).
+            </li>
+            <li>
+              <button className="btn small" onClick={check}>
+                Vérifier
+              </button>
+            </li>
+          </ol>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -194,16 +252,13 @@ function ClaudeSection() {
       <p>
         Une fois connecté, Claude peut <strong>créer des projets et des cartes</strong>, ajouter des liens, <strong>remplir vos dashboards</strong>
         , écrire dans vos notes et <strong>enregistrer ses créations</strong> (pages web, images, documents) dans l’onglet Fichiers. Il passe
-        par un petit serveur « MCP » qui tourne sur votre ordinateur. Il n’a <strong>jamais</strong> accès au coffre-fort.
+        par un connecteur hébergé sur ton Supabase : rien à installer. Il n’a <strong>jamais</strong> accès au coffre-fort.
       </p>
 
-      {backend.mode === 'local' && (
-        <div className="alert">
-          Claude a besoin du <strong>cloud</strong> pour accéder à vos projets : en mode local, les données ne quittent pas ce navigateur.
-          Connectez d’abord Supabase (section ci-dessus), puis revenez ici.
-        </div>
-      )}
+      <ClaudeConnector />
 
+      <details className="details">
+        <summary>Méthode avancée : Claude Desktop / Claude Code avec Node.js sur ton ordinateur</summary>
       <ol className="steps big">
         <li>
           <strong>Installez Node.js</strong> (version 20 ou plus) depuis{' '}
@@ -252,6 +307,7 @@ function ClaudeSection() {
           </div>
         </li>
       </ol>
+      </details>
 
       <h3>Exemples de demandes</h3>
       <ul className="examples">
@@ -261,8 +317,8 @@ function ClaudeSection() {
         <li>« Crée une landing page HTML pour mon projet et enregistre-la dans ses fichiers. »</li>
       </ul>
       <p className="muted small">
-        Sécurité : le fichier de configuration de Claude contient le mot de passe de votre compte Ephicasse (pas celui du coffre-fort). Gardez-le
-        privé. Le serveur n’agit qu’avec vos droits, grâce à la Row Level Security de Supabase.
+        Sécurité : le connecteur n’agit qu’avec tes droits, grâce à la Row Level Security de Supabase. Une adresse peut être révoquée à tout
+        moment ci-dessus.
       </p>
     </section>
   );

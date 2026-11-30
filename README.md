@@ -13,6 +13,7 @@ Chaque projet est une case sur la page d'accueil. Un clic l'ouvre, avec :
   - **Coffre-fort** : mots de passe et clés d'API, **chiffrés dans ton navigateur** avec un mot de passe maître. Ni le cloud ni Claude ne peuvent les lire.
   - **Fichiers** : images, vidéos, documents, et les créations de Claude (pages HTML, SVG…), avec un aperçu.
   - **Notes** : un bloc-notes libre.
+- **Publications** : écrire une fois le texte d'une vidéo, la publier réseau par réseau en quelques clics (YouTube, TikTok, Instagram, Facebook, X, LinkedIn, Threads) ou la **programmer** : rappel à l'heure prévue, ajout à l'agenda du téléphone, et Claude peut aussi programmer. La première fois, l'app donne un petit script à exécuter dans Supabase.
 - **Claude**, connecté par un serveur MCP : il peut créer des projets et des cartes, ajouter des liens, remplir les dashboards, écrire dans les notes et déposer ses fichiers. Tout ce qu'il crée est marqué « Claude ».
 
 ## Organisation du dépôt
@@ -37,7 +38,9 @@ En ouvrant le site pour la première fois, tu choisis entre le **cloud gratuit**
 
 **Facultatif, pour ne plus jamais saisir l'URL et la clé Supabase :** dans **Settings → Secrets and variables → Actions → Variables**, crée `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, puis relance le workflow (*Actions → Publier la version web → Run workflow*). L'app ira alors directement à la page de connexion, sur n'importe quel ordinateur. Ces deux valeurs sont publiques par nature : la sécurité repose sur la connexion et la Row Level Security.
 
-**L'installer comme une application** : ouvre le site dans Chrome ou Edge, puis clique sur l'icône **« Installer »** dans la barre d'adresse. Ephicasse s'ouvre alors dans sa propre fenêtre, avec son icône, et reste à jour automatiquement.
+**L'installer comme une application** : clique sur **« Installer l'app »** en bas de la barre latérale (Chrome / Edge sur ordinateur et Android). Sur iPhone : Safari → *Partager* → *Sur l'écran d'accueil*. Ephicasse s'ouvre alors dans sa propre fenêtre, avec son icône.
+
+**Mises à jour automatiques** : à chaque modification publiée, l'app installée le détecte (au démarrage, au retour sur l'app et toutes les 10 minutes). Elle se recharge toute seule dès qu'elle n'est plus au premier plan, ou tout de suite avec le bandeau « Mettre à jour ». Rien à retélécharger.
 
 ## 2. Le cloud gratuit : Supabase
 
@@ -79,15 +82,22 @@ Autres hébergeurs gratuits possibles (Vercel, Netlify, Cloudflare Pages) : doss
 
 ## 4. Connecter Claude
 
-Tout est expliqué dans l'app (**Connecter Claude**, en bas de la barre latérale) et dans [`mcp-server/README.md`](mcp-server/README.md). Cette installation se fait **une seule fois** par ordinateur : ensuite Claude Desktop lance le serveur tout seul. En résumé :
+**Méthode recommandée : le connecteur en ligne.** Rien à installer : il tourne sur ton Supabase (Edge Function) et fonctionne sur claude.ai, dans l'app mobile et dans Claude Desktop. L'app te guide pas à pas dans **Paramètres → Connecter Claude** :
+
+1. Dans Supabase, exécute [`supabase/migrations/20261129000000_claude_connector.sql`](supabase/migrations/20261129000000_claude_connector.sql) dans le *SQL Editor*.
+2. Dans *Edge Functions → Deploy a new function → Via Editor*, crée la fonction `ephicasse-mcp` avec le contenu de [`supabase/functions/ephicasse-mcp/index.ts`](supabase/functions/ephicasse-mcp/index.ts) (bouton « Copier le code » dans l'app), puis désactive *Verify JWT* dans ses réglages.
+3. Dans Ephicasse, clique sur **Créer mon adresse**, puis **Tester**.
+4. Sur [claude.ai → Paramètres → Connecteurs](https://claude.ai/settings/connectors), ajoute un connecteur personnalisé nommé *Ephicasse* avec cette adresse.
+
+L'adresse contient un jeton secret (seule son empreinte est stockée). Elle peut être révoquée à tout moment dans les Paramètres. Le connecteur agit avec les droits de ton compte (Row Level Security) et n'a aucun accès au coffre-fort.
+
+**Méthode avancée : serveur local avec Node.js**, pour Claude Desktop ou Claude Code. Voir [`mcp-server/README.md`](mcp-server/README.md) :
 
 ```bash
 cd mcp-server
 npm install
 npm run build
 ```
-
-Ajoute ensuite le serveur dans Claude Desktop (fichier `claude_desktop_config.json`) ou dans Claude Code (`claude mcp add …`). L'app génère la configuration avec ton URL et ta clé déjà remplies.
 
 Exemples de demandes à Claude :
 
@@ -101,7 +111,9 @@ Exemples de demandes à Claude :
 - **Coffre-fort chiffré de bout en bout** :
   - le chiffrement est AES-256-GCM, avec une clé dérivée du mot de passe maître (PBKDF2, 600 000 itérations) ;
   - le mot de passe maître ne quitte jamais l'appareil et **ne peut pas être récupéré** en cas d'oubli ;
-  - le coffre se verrouille tout seul après 10 minutes d'inactivité.
+  - le coffre se verrouille tout seul après 10 minutes d'inactivité ;
+  - un **code PIN** (4 à 8 chiffres, propre à chaque appareil) est demandé en plus pour afficher, copier ou modifier un secret. Il reste valable 1 minute ; après 5 erreurs, le coffre se reverrouille et redemande le mot de passe maître.
+- **Usage personnel** : dans Supabase, *Authentication → Sign In / Providers*, désactive *Allow new users to sign up*. Personne d'autre ne peut alors créer de compte, et la page de connexion n'affiche plus « Créer un compte » (Paramètres → Usage personnel vérifie que c'est fait).
 - **Claude n'a aucun accès au coffre-fort** : le serveur MCP n'a pas d'outil pour le lire.
 - Les créations HTML de Claude s'affichent dans un cadre isolé (`sandbox`), sans accès à l'app ni à tes données.
 

@@ -81,7 +81,8 @@ function LinkGraph({
 export function OverviewTab({ project }: { project: Project; tabs: ProjectTab[] }) {
   const backend = useBackend();
   const confirm = useConfirm();
-  const { rows: links } = useRows('project_links', { project_id: project.id }, { column: 'position' });
+  const { rows: allLinks } = useRows('project_links', { project_id: project.id }, { column: 'position' });
+  const links = allLinks.filter((l) => l.kind !== 'claude_session');
   const [editing, setEditing] = useState<ProjectLink | 'new' | null>(null);
   const [view, setView] = useState<'cards' | 'graph'>(() => {
     try {

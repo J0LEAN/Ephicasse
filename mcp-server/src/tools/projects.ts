@@ -13,6 +13,7 @@ import {
   type LinkKind,
 } from "../helpers.js";
 import { defineTool, projectRef } from "../tool.js";
+import { SESSION_KIND } from "./sessions.js";
 import type { CardRow, ColumnRow, FileRow, LinkRow, ProjectRow, TabKind, WidgetRow } from "../types.js";
 
 const linkInput = z.object({
@@ -151,7 +152,12 @@ export function registerProjectTools(server: McpServer): void {
 
       return {
         project: projectSummary(p),
-        links: links.map((l) => ({ id: l.id, kind: l.kind, label: l.label, url: l.url, email: l.email })),
+        links: links
+          .filter((l) => l.kind !== SESSION_KIND)
+          .map((l) => ({ id: l.id, kind: l.kind, label: l.label, url: l.url, email: l.email })),
+        claude_sessions: links
+          .filter((l) => l.kind === SESSION_KIND)
+          .map((l) => ({ id: l.id, title: l.label, url: l.url, created_at: l.created_at })),
         tabs: tabs.map((t) => ({ id: t.id, kind: t.kind, title: t.title })),
         boards: tabs
           .filter((t) => t.kind === "board")

@@ -2196,3 +2196,79 @@ textarea {
     height: 100px;
   }
 }
+
+/* Onglet Claude */
+.claude-tab { display: flex; flex-direction: column; gap: 16px; }
+.claude-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+.claude-add { display: flex; gap: 8px; flex: 1; min-width: 260px; }
+.claude-add input { flex: 1; min-width: 0; }
+.session-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.session { display: flex; align-items: center; gap: 12px; padding: 12px 14px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.session-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.session-main a { color: var(--text); font-weight: 600; text-decoration: none; }
+.session-main a:hover { text-decoration: underline; }
+.session-main input { font-weight: 600; }
+
+/* Connecteur Claude */
+.substeps { margin: 8px 0 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; }
+.substeps .btn { vertical-align: middle; margin-left: 4px; }
+.ok-mark { color: var(--success, #1a9b5b); font-size: 13px; display: inline-flex; align-items: center; gap: 4px; }
+.connector-url { display: flex; gap: 8px; align-items: center; margin: 8px 0 4px; flex-wrap: wrap; }
+.connector-url code { flex: 1; min-width: 0; padding: 8px 10px; background: var(--surface-2, var(--bg)); border: 1px solid var(--border); border-radius: 8px; font-size: 12px; overflow-wrap: anywhere; }
+.test { display: flex; align-items: center; gap: 6px; margin: 4px 0; font-size: 14px; }
+.test.ok { color: var(--success, #1a9b5b); }
+.test.err { color: var(--danger, #d93d3d); }
+.token-list { margin-top: 16px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.token-row { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 12px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; }
+.spin { animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* Publication sur les réseaux */
+.publish { display: flex; flex-direction: column; gap: 20px; }
+.publish-step { display: flex; flex-direction: column; gap: 10px; }
+.publish-step h3 { font-size: 15px; }
+.net-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.net-chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); color: var(--text-2); cursor: pointer; font: inherit; font-size: 13px; }
+.net-chip.on { font-weight: 600; background: var(--surface); border-width: 2px; padding: 5px 11px; }
+.net-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.net-row { border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; background: var(--surface); }
+.net-row.done { opacity: 0.75; }
+.net-row-head { display: flex; align-items: center; gap: 10px; }
+.net-row-head .graph-icon { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+.net-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.net-row-body { margin-top: 10px; display: flex; flex-direction: column; gap: 6px; }
+.net-row-body textarea { width: 100%; }
+.text-danger { color: var(--danger, #d93d3d); }
+
+/* Publications programmées */
+.side-badge { margin-left: auto; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px; background: var(--danger, #d93d3d); color: #fff; font-size: 12px; font-weight: 700; display: inline-grid; place-items: center; }
+.planning { display: flex; flex-direction: column; gap: 18px; }
+.post-new { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.post-new select { width: auto; min-width: 160px; flex: 0 1 auto; }
+.post-new .btn { margin-left: auto; }
+.post-group { font-size: 14px; text-transform: capitalize; color: var(--text-2); margin-bottom: 8px; }
+.post-group.late { color: var(--danger, #d93d3d); text-transform: none; }
+.post-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.post-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--surface); border: 1px solid var(--border); border-radius: 12px; }
+.post-row.late { border-color: var(--danger, #d93d3d); }
+.post-row.published { opacity: 0.7; }
+.post-time { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 13px; white-space: nowrap; }
+.post-main { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: flex-start; background: none; border: 0; padding: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.net-icons { display: inline-flex; gap: 6px; }
+.when-input { font: inherit; padding: 6px 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); }
+.when-input.small { font-size: 12px; padding: 4px 6px; }
+@media (max-width: 720px) {
+  .post-row { flex-wrap: wrap; }
+  .post-row .when-input { order: 5; }
+}
+.panel.post-new { flex-direction: row; justify-content: flex-start; text-align: left; }
+.post-row .when-input { width: auto; flex: 0 0 auto; }
+
+/* Code PIN du coffre */
+.pin-form { align-items: center; text-align: center; }
+.pin-input { width: 100%; max-width: 220px; text-align: center; font-size: 24px; letter-spacing: 8px; padding: 10px; }
+
+/* Installation et mises à jour */
+.side-install { background: none; border: 0; font: inherit; cursor: pointer; width: 100%; text-align: left; color: var(--accent, #257de0); font-weight: 600; }
+.update-banner { display: flex; align-items: center; gap: 10px; margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--accent-soft, #e6f0fc); color: var(--text); font-size: 14px; }
+.update-banner .btn { margin-left: auto; }

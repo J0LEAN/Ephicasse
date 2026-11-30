@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Copy, Eye, EyeOff, ExternalLink, KeyRound, Lock, Pencil, Plus, Search, ShieldCheck, StickyNote, Trash2, UserRound } from 'lucide-react';
+import { Copy, Eye, Hash, EyeOff, ExternalLink, KeyRound, Lock, Pencil, Plus, Search, ShieldCheck, StickyNote, Trash2, UserRound } from 'lucide-react';
 import { useBackend, useRows } from '../lib/hooks';
 import { createVault, decryptString, encryptString, unlockVault } from '../lib/crypto';
-import { lockVault, setVaultKey, touchVault, useVaultKey } from '../lib/vaultSession';
+import { lockVault, pinUnlocked, setVaultKey, touchVault, useVaultKey } from '../lib/vaultSession';
+import { hasPin } from '../lib/vaultPin';
+import { PinModal } from '../components/PinModal';
 import { safeHref } from '../lib/linkTypes';
 import type { Project, VaultEntryRow } from '../lib/types';
 import { useConfirm } from '../components/Modal';
@@ -137,6 +139,30 @@ function VaultList({ project, cryptoKey }: { project: Project; cryptoKey: Crypto
   const [query, setQuery] = useState('');
   const [revealed, setRevealed] = useState<Set<string>>(new Set());
   const [editing, setEditing] = useState<Decrypted | 'new' | null>(null);
+  // Code PIN : null = vérification en cours, false = à créer, true = existe
+  const [pinReady, setPinReady] = useState<boolean | null>(null);
+  const [pinPrompt, setPinPrompt] = useState<{ mode: 'create' | 'verify'; then?: () => void } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void hasPin(cryptoKey, backend.userId).then((ok) => !cancelled && setPinReady(ok));
+    return () => {
+      cancelled = true;
+    };
+  }, [cryptoKey, backend.userId]);
+
+  // Les secrets affichés se masquent d'eux-mêmes au bout d'une minute.
+  useEffect(() => {
+    if (!revealed.size) return;
+    const t = setTimeout(() => setRevealed(new Set()), 60_000);
+    return () => clearTimeout(t);
+  }, [revealed]);
+
+  /** Exécute l'action seulement après le code PIN (valable 1 minute). */
+  const withPin = (action: () => void) => {
+    if (pinUnlocked()) action();
+    else setPinPrompt({ mode: 'verify', then: action });
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -199,7 +225,12 @@ function VaultList({ project, cryptoKey }: { project: Project; cryptoKey: Crypto
     if (ok) await backend.remove('vault_entries', item.row.id);
   };
 
-  const toggleReveal = (id: string) =>
+  const toggleReveal = (id: string) => {
+    if (revealed.has(id)) return hide(id);
+    withPin(() => setRevealed((s) => new Set(s).add(id)));
+  };
+
+  const hide = (id: string) =>
     setRevealed((s) => {
       const n = new Set(s);
       if (n.has(id)) n.delete(id);
@@ -218,6 +249,11 @@ function VaultList({ project, cryptoKey }: { project: Project; cryptoKey: Crypto
           <ShieldCheck size={14} /> Chiffré sur cet appareil (AES-256). Claude n’y a pas accès.
         </span>
         <span className="spacer" />
+        {pinReady && (
+          <button className="btn" onClick={() => withPin(() => setPinPrompt({ mode: 'create' }))}>
+            <Hash size={15} /> Changer le code PIN
+          </button>
+        )}
         <button className="btn" onClick={lockVault}>
           <Lock size={15} /> Verrouiller
         </button>
@@ -287,13 +323,13 @@ function VaultList({ project, cryptoKey }: { project: Project; cryptoKey: Crypto
                         className="icon-btn"
                         title="Copier"
                         aria-label="Copier le mot de passe"
-                        onClick={() => void copy(e.password!, e.kind === 'apikey' ? 'Clé' : 'Mot de passe')}
+                        onClick={() => withPin(() => void copy(e.password!, e.kind === 'apikey' ? 'Clé' : 'Mot de passe'))}
                       >
                         <Copy size={15} />
                       </button>
                     </>
                   )}
-                  <button className="icon-btn" title="Modifier" aria-label="Modifier" onClick={() => setEditing(item)}>
+                  <button className="icon-btn" title="Modifier" aria-label="Modifier" onClick={() => withPin(() => setEditing(item))}>
                     <Pencil size={15} />
                   </button>
                   <button className="icon-btn" title="Supprimer" aria-label="Supprimer" onClick={() => void remove(item)}>
@@ -304,6 +340,24 @@ function VaultList({ project, cryptoKey }: { project: Project; cryptoKey: Crypto
             );
           })}
         </div>
+      )}
+
+      {pinReady === false && !pinPrompt && (
+        <PinModal mode="create" cryptoKey={cryptoKey} userId={backend.userId} onDone={() => setPinReady(true)} onCancel={lockVault} />
+      )}
+      {pinPrompt && (
+        <PinModal
+          mode={pinPrompt.mode}
+          cryptoKey={cryptoKey}
+          userId={backend.userId}
+          onDone={() => {
+            const then = pinPrompt.then;
+            setPinPrompt(null);
+            setPinReady(true);
+            then?.();
+          }}
+          onCancel={() => setPinPrompt(null)}
+        />
       )}
 
       {editing && (

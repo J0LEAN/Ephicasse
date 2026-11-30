@@ -1,3 +1,4 @@
+import { Planning } from './pages/Planning';
 import { useEffect, useMemo, useState } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js';
@@ -94,7 +95,7 @@ function SupabaseGate({ config, setConfig }: { config: AppConfig; setConfig: (c:
     );
   }
   if (session === undefined) return <div className="boot">Connexion au cloud…</div>;
-  if (!backend) return <Login client={client} onChangeCloud={() => setConfig(null)} />;
+  if (!backend) return <Login client={client} config={config} onChangeCloud={() => setConfig(null)} />;
   return <Shell backend={backend} setConfig={setConfig} />;
 }
 
@@ -107,6 +108,7 @@ function Shell({ backend, setConfig }: { backend: Backend; setConfig: (c: AppCon
             <Route index element={<Home />} />
             <Route path="p/:projectId" element={<ProjectPage />} />
             <Route path="p/:projectId/:tabId" element={<ProjectPage />} />
+            <Route path="planning" element={<Planning />} />
             <Route path="settings" element={<Settings setConfig={setConfig} />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

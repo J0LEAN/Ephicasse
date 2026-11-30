@@ -27,7 +27,8 @@ export type LinkKind =
   | 'github'
   | 'discord'
   | 'drive'
-  | 'other';
+  | 'other'
+  | 'claude_session';
 
 export interface ProjectLink {
   id: string;
@@ -159,6 +160,33 @@ export interface FileRow {
   created_at: string;
 }
 
+export interface McpToken {
+  id: string;
+  user_id: string;
+  token_hash: string;
+  label: string;
+  created_at: string;
+  last_used_at: string | null;
+}
+
+export interface ScheduledPost {
+  id: string;
+  user_id: string;
+  project_id: string;
+  file_id: string | null;
+  title: string;
+  description: string;
+  hashtags: string;
+  networks: string[];
+  overrides: Record<string, string>;
+  done: string[];
+  scheduled_at: string;
+  status: 'planned' | 'published';
+  created_by: 'user' | 'claude';
+  created_at: string;
+  updated_at: string;
+}
+
 export interface Tables {
   projects: Project;
   project_links: ProjectLink;
@@ -171,6 +199,8 @@ export interface Tables {
   vault_keys: VaultKey;
   vault_entries: VaultEntryRow;
   files: FileRow;
+  mcp_tokens: McpToken;
+  scheduled_posts: ScheduledPost;
 }
 
 export type TableName = keyof Tables;
