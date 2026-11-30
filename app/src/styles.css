@@ -2263,3 +2263,7 @@ textarea {
 }
 .panel.post-new { flex-direction: row; justify-content: flex-start; text-align: left; }
 .post-row .when-input { width: auto; flex: 0 0 auto; }
+
+/* Code PIN du coffre */
+.pin-form { align-items: center; text-align: center; }
+.pin-input { width: 100%; max-width: 220px; text-align: center; font-size: 24px; letter-spacing: 8px; padding: 10px; }

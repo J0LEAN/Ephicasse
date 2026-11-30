@@ -95,7 +95,7 @@ function SupabaseGate({ config, setConfig }: { config: AppConfig; setConfig: (c:
     );
   }
   if (session === undefined) return <div className="boot">Connexion au cloud…</div>;
-  if (!backend) return <Login client={client} onChangeCloud={() => setConfig(null)} />;
+  if (!backend) return <Login client={client} config={config} onChangeCloud={() => setConfig(null)} />;
   return <Shell backend={backend} setConfig={setConfig} />;
 }
 

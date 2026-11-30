@@ -109,7 +109,9 @@ Exemples de demandes à Claude :
 - **Coffre-fort chiffré de bout en bout** :
   - le chiffrement est AES-256-GCM, avec une clé dérivée du mot de passe maître (PBKDF2, 600 000 itérations) ;
   - le mot de passe maître ne quitte jamais l'appareil et **ne peut pas être récupéré** en cas d'oubli ;
-  - le coffre se verrouille tout seul après 10 minutes d'inactivité.
+  - le coffre se verrouille tout seul après 10 minutes d'inactivité ;
+  - un **code PIN** (4 à 8 chiffres, propre à chaque appareil) est demandé en plus pour afficher, copier ou modifier un secret. Il reste valable 1 minute ; après 5 erreurs, le coffre se reverrouille et redemande le mot de passe maître.
+- **Usage personnel** : dans Supabase, *Authentication → Sign In / Providers*, désactive *Allow new users to sign up*. Personne d'autre ne peut alors créer de compte, et la page de connexion n'affiche plus « Créer un compte » (Paramètres → Usage personnel vérifie que c'est fait).
 - **Claude n'a aucun accès au coffre-fort** : le serveur MCP n'a pas d'outil pour le lire.
 - Les créations HTML de Claude s'affichent dans un cadre isolé (`sandbox`), sans accès à l'app ni à tes données.
 

@@ -1,8 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AppConfig } from '../lib/config';
+import { signupsDisabled } from '../lib/signups';
 
-export function Login({ client, onChangeCloud }: { client: SupabaseClient; onChangeCloud: () => void }) {
+export function Login({ client, config, onChangeCloud }: { client: SupabaseClient; config: AppConfig; onChangeCloud: () => void }) {
   const [mode, setMode] = useState<'signin' | 'signup'>('signin');
+  // Usage personnel : si les inscriptions sont fermées dans Supabase, on n'affiche que la connexion.
+  const [closed, setClosed] = useState(false);
+  useEffect(() => {
+    void signupsDisabled(config.supabaseUrl ?? '', config.supabaseAnonKey ?? '').then((d) => setClosed(d === true));
+  }, [config.supabaseUrl, config.supabaseAnonKey]);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -48,6 +55,7 @@ export function Login({ client, onChangeCloud }: { client: SupabaseClient; onCha
           <img src="./icon.svg" alt="" width={44} height={44} />
           <span>Ephicasse</span>
         </div>
+        {!closed && (
         <div className="segmented">
           <button className={mode === 'signin' ? 'active' : ''} onClick={() => setMode('signin')}>
             Se connecter
@@ -56,6 +64,7 @@ export function Login({ client, onChangeCloud }: { client: SupabaseClient; onCha
             Créer un compte
           </button>
         </div>
+        )}
         <form
           className="form"
           onSubmit={(e) => {
@@ -83,9 +92,11 @@ export function Login({ client, onChangeCloud }: { client: SupabaseClient; onCha
             {mode === 'signin' ? 'Se connecter' : 'Créer mon compte'}
           </button>
         </form>
-        <button className="btn ghost small" onClick={onChangeCloud}>
-          Changer de cloud / passer en mode local
-        </button>
+        {!closed && (
+          <button className="btn ghost small" onClick={onChangeCloud}>
+            Changer de cloud / passer en mode local
+          </button>
+        )}
       </div>
     </div>
   );
