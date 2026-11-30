@@ -38,7 +38,9 @@ En ouvrant le site pour la première fois, tu choisis entre le **cloud gratuit**
 
 **Facultatif, pour ne plus jamais saisir l'URL et la clé Supabase :** dans **Settings → Secrets and variables → Actions → Variables**, crée `VITE_SUPABASE_URL` et `VITE_SUPABASE_ANON_KEY`, puis relance le workflow (*Actions → Publier la version web → Run workflow*). L'app ira alors directement à la page de connexion, sur n'importe quel ordinateur. Ces deux valeurs sont publiques par nature : la sécurité repose sur la connexion et la Row Level Security.
 
-**L'installer comme une application** : ouvre le site dans Chrome ou Edge, puis clique sur l'icône **« Installer »** dans la barre d'adresse. Ephicasse s'ouvre alors dans sa propre fenêtre, avec son icône, et reste à jour automatiquement.
+**L'installer comme une application** : clique sur **« Installer l'app »** en bas de la barre latérale (Chrome / Edge sur ordinateur et Android). Sur iPhone : Safari → *Partager* → *Sur l'écran d'accueil*. Ephicasse s'ouvre alors dans sa propre fenêtre, avec son icône.
+
+**Mises à jour automatiques** : à chaque modification publiée, l'app installée le détecte (au démarrage, au retour sur l'app et toutes les 10 minutes). Elle se recharge toute seule dès qu'elle n'est plus au premier plan, ou tout de suite avec le bandeau « Mettre à jour ». Rien à retélécharger.
 
 ## 2. Le cloud gratuit : Supabase
 

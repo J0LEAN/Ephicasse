@@ -1,7 +1,9 @@
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
-import { CalendarClock, Cloud, HardDrive, LayoutGrid, Plus, Settings as SettingsIcon, Sparkles } from 'lucide-react';
+import { CalendarClock, Cloud, Download, RefreshCw, HardDrive, LayoutGrid, Plus, Settings as SettingsIcon, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useToast } from './Toast';
+import { Modal } from './Modal';
+import { applyUpdate, isIOS, promptInstall, useAppStatus } from '../lib/appUpdate';
 import { useBackend, useRows } from '../lib/hooks';
 import { NewProjectModal } from './NewProjectModal';
 
@@ -11,6 +13,9 @@ export function Layout() {
   const { rows: projects } = useRows('projects', { archived: false }, { column: 'position' });
   const [creating, setCreating] = useState(false);
   const dueCount = usePublishReminders();
+  const app = useAppStatus();
+  const [iosHelp, setIosHelp] = useState(false);
+  const showInstall = !app.installed && (app.canInstall || isIOS());
 
   return (
     <div className="app">
@@ -51,6 +56,11 @@ export function Layout() {
         </div>
 
         <div className="side-bottom">
+          {showInstall && (
+            <button className="side-link side-install" onClick={() => (app.canInstall ? void promptInstall() : setIosHelp(true))}>
+              <Download size={17} /> Installer l’app
+            </button>
+          )}
           <Link to="/settings?s=claude" className="side-link side-claude">
             <Sparkles size={17} /> Connecter Claude
           </Link>
@@ -65,8 +75,30 @@ export function Layout() {
       </aside>
 
       <main className="main">
+        {app.updateReady && (
+          <div className="update-banner">
+            <RefreshCw size={15} /> Une nouvelle version d’Ephicasse est disponible.
+            <button className="btn small primary" onClick={applyUpdate}>
+              Mettre à jour
+            </button>
+          </div>
+        )}
         <Outlet />
       </main>
+
+      {iosHelp && (
+        <Modal title="Installer Ephicasse" onClose={() => setIosHelp(false)} size="sm">
+          <ol className="steps">
+            <li>
+              Dans Safari, touche le bouton <strong>Partager</strong> (carré avec une flèche).
+            </li>
+            <li>
+              Choisis <strong>Sur l’écran d’accueil</strong>, puis <strong>Ajouter</strong>.
+            </li>
+          </ol>
+          <p className="muted small">Ephicasse s’ouvre alors comme une app et se met à jour toute seule.</p>
+        </Modal>
+      )}
 
       {creating && (
         <NewProjectModal
