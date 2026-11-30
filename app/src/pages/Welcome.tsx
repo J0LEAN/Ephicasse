@@ -1,3 +1,4 @@
+import { InstallButton } from '../components/InstallButton';
 import { useState } from 'react';
 import { Cloud, HardDrive } from 'lucide-react';
 import type { AppConfig } from '../lib/config';
@@ -51,6 +52,7 @@ export function Welcome({ onDone, error }: { onDone: (c: AppConfig) => void; err
             </button>
           </>
         )}
+        <InstallButton className="btn ghost small" />
       </div>
     </div>
   );

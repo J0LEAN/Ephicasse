@@ -1,3 +1,4 @@
+import { InstallButton } from '../components/InstallButton';
 import { useEffect, useState } from 'react';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AppConfig } from '../lib/config';
@@ -97,6 +98,7 @@ export function Login({ client, config, onChangeCloud }: { client: SupabaseClien
             Changer de cloud / passer en mode local
           </button>
         )}
+        <InstallButton className="btn ghost small" />
       </div>
     </div>
   );
