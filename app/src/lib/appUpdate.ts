@@ -18,8 +18,15 @@ let updateReady = false;
 const listeners = new Set<() => void>();
 const notify = () => listeners.forEach((l) => l());
 
+export const DESKTOP_DOWNLOAD = 'https://github.com/J0LEAN/Ephicasse/releases/latest/download/Ephicasse-Setup.exe';
+export const DESKTOP_DOWNLOAD_MAC = 'https://github.com/J0LEAN/Ephicasse/releases/latest/download/Ephicasse.dmg';
+
+export function isDesktopApp(): boolean {
+  return /Electron/i.test(navigator.userAgent);
+}
+
 export function isStandalone(): boolean {
-  return window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
+  return isDesktopApp() || window.matchMedia('(display-mode: standalone)').matches || (navigator as { standalone?: boolean }).standalone === true;
 }
 
 export function isIOS(): boolean {

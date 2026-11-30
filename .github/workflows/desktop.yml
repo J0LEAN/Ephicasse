@@ -1,0 +1,60 @@
+name: Application de bureau
+
+# Fabrique l'installateur Windows (et Mac) et le publie dans « Releases ».
+# Lien de téléchargement fixe :
+#   https://github.com/J0LEAN/Ephicasse/releases/latest/download/Ephicasse-Setup.exe
+# L'application affiche la version en ligne : elle n'a besoin d'être reconstruite
+# que si le dossier desktop/ change.
+on:
+  push:
+    branches: [main]
+    paths: ['desktop/**', '.github/workflows/desktop.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        os: [windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Construire
+        working-directory: desktop
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: |
+          npm install
+          npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ephicasse-${{ matrix.os }}
+          path: |
+            desktop/dist/Ephicasse-Setup.exe
+            desktop/dist/Ephicasse.dmg
+          if-no-files-found: ignore
+
+  release:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: out
+          merge-multiple: true
+      - name: Publier la version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="bureau-${{ github.run_number }}"
+          gh release create "$TAG" out/* \
+            --repo "${{ github.repository }}" \
+            --title "Ephicasse pour ordinateur (${{ github.run_number }})" \
+            --notes "Installe Ephicasse comme une vraie application. Elle affiche toujours la dernière version : pas besoin de la réinstaller à chaque modification." \
+            --latest
