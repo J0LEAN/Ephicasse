@@ -33,7 +33,7 @@ const hexColor = z
   .regex(/^#[0-9a-fA-F]{6}$/, "Couleur hexadécimale attendue, ex. #257de0")
   .describe("Hex color like #257de0");
 
-const TAB_KINDS_NO_VAULT = ["board", "dashboard", "files", "notes"] as const;
+const TAB_KINDS = ["board", "dashboard", "files", "notes"] as const;
 
 function projectSummary(p: ProjectRow) {
   return {
@@ -102,7 +102,7 @@ export function registerProjectTools(server: McpServer): void {
     {
       title: "Get project overview",
       description:
-        "Full overview of one project: quick links, tabs, every board with its columns and cards, dashboards with widgets, metrics (latest value and point count), files and notes. Password-vault contents are never returned.",
+        "Full overview of one project: quick links, tabs, every board with its columns and cards, dashboards with widgets, metrics (latest value and point count), files and notes.",
       inputSchema: { project: projectRef },
       annotations: { readOnlyHint: true },
     },
@@ -202,9 +202,6 @@ export function registerProjectTools(server: McpServer): void {
         notes: tabs
           .filter((t) => t.kind === "notes")
           .map((t) => ({ tab_id: t.id, title: t.title, content: String(t.config?.content ?? "") })),
-        vault: tabs.some((t) => t.kind === "vault")
-          ? "Ce projet a un coffre-fort chiffré côté navigateur : son contenu n'est pas accessible à Claude."
-          : undefined,
       };
     },
   );
@@ -223,9 +220,9 @@ export function registerProjectTools(server: McpServer): void {
         color: hexColor.optional(),
         links: z.array(linkInput).optional().describe("Quick links to add"),
         tabs: z
-          .array(z.enum(TAB_KINDS_NO_VAULT))
+          .array(z.enum(TAB_KINDS))
           .optional()
-          .describe("Tabs to create, in order (default: ['board', 'dashboard', 'files'], like the app). The vault tab can only be created by the user in the app."),
+          .describe("Tabs to create, in order (default: ['board', 'dashboard', 'files'], like the app)."),
       },
     },
     async ({ name, description, icon, color, links, tabs }, ctx) => {
@@ -324,10 +321,10 @@ export function registerProjectTools(server: McpServer): void {
     {
       title: "Add tab",
       description:
-        "Open a new tab in a project: board (Trello-like cards, created with columns À faire / En cours / Terminé), dashboard (charts and KPIs), files (images, videos, artifacts — one per project), notes (free text) or vault (password manager — one per project; Claude can create the tab but can never read or write its encrypted contents).",
+        "Open a new tab in a project: board (Trello-like cards, created with columns À faire / En cours / Terminé), dashboard (charts and KPIs), files (the project's folder on the user's PC — one per project) or notes (free text).",
       inputSchema: {
         project: projectRef,
-        kind: z.enum(["board", "dashboard", "files", "notes", "vault"]),
+        kind: z.enum(["board", "dashboard", "files", "notes"]),
         title: z.string().optional().describe("Tab title (defaults: Tableau, Dashboard, Fichiers, Notes, Coffre-fort)"),
       },
     },

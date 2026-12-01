@@ -51,7 +51,7 @@ export function ImportModal({ onClose }: { onClose: () => void }) {
           description: '',
           icon: '📁',
           color: COLORS[i % COLORS.length],
-          tabs: ['board', 'dashboard', 'vault', 'files'],
+          tabs: ['board', 'files', 'notes'],
         });
         for (const [j, l] of p.links.entries()) {
           const kind = l.kind ?? 'website';

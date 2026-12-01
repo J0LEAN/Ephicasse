@@ -133,8 +133,7 @@ var DEFAULT_TAB_TITLES = {
   board: "Tableau",
   dashboard: "Dashboard",
   files: "Fichiers",
-  notes: "Notes",
-  vault: "Coffre-fort"
+  notes: "Notes"
 };
 var DEFAULT_BOARD_COLUMNS = ["\xC0 faire", "En cours", "Termin\xE9"];
 async function listTabs(ctx, projectId, kind) {
@@ -143,7 +142,7 @@ async function listTabs(ctx, projectId, kind) {
   return q(query.order("position", { ascending: true }));
 }
 async function createTab(ctx, projectId, kind, title) {
-  if (kind === "files" || kind === "vault") {
+  if (kind === "files") {
     const existing = await listTabs(ctx, projectId, kind);
     if (existing.length) {
       throw new UserError(
@@ -741,6 +740,44 @@ function registerFileTools(server, opts = {}) {
       return { message: `Fichier \xAB ${f.name} \xBB enregistr\xE9 dans \xAB ${p.name} \xBB (${formatBytes(data.byteLength)}).`, file: fileOut(f) };
     }
   );
+  defineTool(
+    server,
+    "ephicasse_prepare_upload",
+    {
+      title: "Send a big file (video, image\u2026) to a project",
+      description: "Use this to send any binary or large file you created (video, image, PDF, zip\u2026) to a project, instead of ephicasse_save_file. Returns a one-time upload URL and a ready-to-run curl command: run it from your shell, in the directory holding the file. The user's Ephicasse desktop app then downloads it into Documents/Ephicasse/<project>/Claude/ on their PC. Max 50 MB per file (re-encode bigger videos, e.g. ffmpeg -crf 28). The URL expires after 2 hours.",
+      inputSchema: {
+        project: projectRef,
+        filename: z4.string().min(1).describe("File name with extension, e.g. episode-3.mp4"),
+        description: z4.string().optional(),
+        mime: z4.string().optional(),
+        size: z4.number().int().nonnegative().optional().describe("File size in bytes, if known")
+      }
+    },
+    async ({ project, filename, description, mime, size }, ctx) => {
+      if (size !== void 0 && size > MAX_FILE_BYTES) {
+        throw new UserError(`Fichier trop volumineux (${formatBytes(size)}). Limite : ${formatBytes(MAX_FILE_BYTES)} \u2014 r\xE9-encode-le plus l\xE9ger.`);
+      }
+      const p = await resolveProject(ctx, project);
+      const name = basename(filename.trim());
+      const id = randomUUID();
+      const contentType = mime?.trim() || mimeFromName(name);
+      const path = `${ctx.userId}/${p.id}/${id}-${sanitizeFileName(name)}`;
+      const { data, error } = await ctx.sb.storage.from(BUCKET).createSignedUploadUrl(path);
+      if (error || !data) throw new UserError(`Pr\xE9paration de l'envoi impossible : ${error?.message ?? "inconnue"}`);
+      await q(
+        ctx.sb.from("files").insert({ id, project_id: p.id, name, path, mime: contentType, size: size ?? 0, source: "claude", description: description ?? "" }).select().single()
+      );
+      const curl = `curl -sS --fail -X PUT -H 'Content-Type: ${contentType}' --data-binary @'${name.replace(/'/g, "'\\''")}' '${data.signedUrl}'`;
+      return {
+        message: `Envoi pr\xEAt pour \xAB ${name} \xBB dans \xAB ${p.name} \xBB. Lance la commande curl (depuis le dossier du fichier, ou remplace le chemin apr\xE8s @). Le fichier appara\xEEtra ensuite dans le dossier Claude du projet sur le PC d\xE8s que l'app Ephicasse est ouverte.`,
+        upload_url: data.signedUrl,
+        method: "PUT",
+        headers: { "Content-Type": contentType },
+        curl
+      };
+    }
+  );
   if (opts.localFiles !== false) {
     defineTool(
       server,
@@ -927,7 +964,7 @@ var linkInput = z7.object({
   email: z7.string().optional().describe("Email address (required for kind=email)")
 });
 var hexColor = z7.string().regex(/^#[0-9a-fA-F]{6}$/, "Couleur hexad\xE9cimale attendue, ex. #257de0").describe("Hex color like #257de0");
-var TAB_KINDS_NO_VAULT = ["board", "dashboard", "files", "notes"];
+var TAB_KINDS = ["board", "dashboard", "files", "notes"];
 function projectSummary(p) {
   return {
     id: p.id,
@@ -986,7 +1023,7 @@ function registerProjectTools(server) {
     "ephicasse_get_project",
     {
       title: "Get project overview",
-      description: "Full overview of one project: quick links, tabs, every board with its columns and cards, dashboards with widgets, metrics (latest value and point count), files and notes. Password-vault contents are never returned.",
+      description: "Full overview of one project: quick links, tabs, every board with its columns and cards, dashboards with widgets, metrics (latest value and point count), files and notes.",
       inputSchema: { project: projectRef },
       annotations: { readOnlyHint: true }
     },
@@ -1058,8 +1095,7 @@ function registerProjectTools(server) {
         })),
         metrics: metricStats,
         files,
-        notes: tabs.filter((t) => t.kind === "notes").map((t) => ({ tab_id: t.id, title: t.title, content: String(t.config?.content ?? "") })),
-        vault: tabs.some((t) => t.kind === "vault") ? "Ce projet a un coffre-fort chiffr\xE9 c\xF4t\xE9 navigateur : son contenu n'est pas accessible \xE0 Claude." : void 0
+        notes: tabs.filter((t) => t.kind === "notes").map((t) => ({ tab_id: t.id, title: t.title, content: String(t.config?.content ?? "") }))
       };
     }
   );
@@ -1075,7 +1111,7 @@ function registerProjectTools(server) {
         icon: z7.string().max(16).optional().describe("A single emoji, e.g. \u{1F680}"),
         color: hexColor.optional(),
         links: z7.array(linkInput).optional().describe("Quick links to add"),
-        tabs: z7.array(z7.enum(TAB_KINDS_NO_VAULT)).optional().describe("Tabs to create, in order (default: ['board', 'dashboard', 'files'], like the app). The vault tab can only be created by the user in the app.")
+        tabs: z7.array(z7.enum(TAB_KINDS)).optional().describe("Tabs to create, in order (default: ['board', 'dashboard', 'files'], like the app).")
       }
     },
     async ({ name, description, icon, color, links, tabs }, ctx) => {
@@ -1166,10 +1202,10 @@ function registerProjectTools(server) {
     "ephicasse_add_tab",
     {
       title: "Add tab",
-      description: "Open a new tab in a project: board (Trello-like cards, created with columns \xC0 faire / En cours / Termin\xE9), dashboard (charts and KPIs), files (images, videos, artifacts \u2014 one per project), notes (free text) or vault (password manager \u2014 one per project; Claude can create the tab but can never read or write its encrypted contents).",
+      description: "Open a new tab in a project: board (Trello-like cards, created with columns \xC0 faire / En cours / Termin\xE9), dashboard (charts and KPIs), files (the project's folder on the user's PC \u2014 one per project) or notes (free text).",
       inputSchema: {
         project: projectRef,
-        kind: z7.enum(["board", "dashboard", "files", "notes", "vault"]),
+        kind: z7.enum(["board", "dashboard", "files", "notes"]),
         title: z7.string().optional().describe("Tab title (defaults: Tableau, Dashboard, Fichiers, Notes, Coffre-fort)")
       }
     },
@@ -1260,13 +1296,13 @@ function registerPostTools(server) {
 }
 
 // src/server.ts
-var INSTRUCTIONS = `Ephicasse is the user's project manager. Each project is a tile with quick links (website, project mailbox, Facebook, Play Store...) and tabs: boards of Trello-like cards (columns \xC0 faire / En cours / Termin\xE9), dashboards (widgets that chart named metrics such as site visitors or ad revenue), a Files tab (images, videos, artifacts), notes, a 'Claude' tab listing the conversations about the project, and a password vault.
+var INSTRUCTIONS = `Ephicasse is the user's project manager. Each project is a tile with quick links (website, project mailbox, Facebook, Play Store...) and tabs: boards of Trello-like cards (columns \xC0 faire / En cours / Termin\xE9), dashboards (widgets that chart named metrics such as site visitors or ad revenue), a Files tab (a real folder on the user's Windows PC: Documents/Ephicasse/<project>; files you send land in its 'Claude' subfolder), notes and a 'Claude' tab listing the conversations about the project.
 - Start with ephicasse_list_projects or ephicasse_get_project to see what exists; refer to projects by name or id.
-- When you create an artifact for a project (HTML page, SVG, document, image), save it with ephicasse_save_file so the user finds it in the project's Files tab.
+- When you create something for a project (video, image, HTML page, document), send it to the project: small text files with ephicasse_save_file; videos, images and any binary or large file with ephicasse_prepare_upload, then run the curl command it returns (never paste base64 of big files). The user's Ephicasse desktop app then moves it into the project folder on their PC.
 - To build a dashboard: push data with ephicasse_add_metric_points, then add widgets with ephicasse_add_dashboard_widget.
 - To plan social media posts, use ephicasse_schedule_post (the user publishes them; Ephicasse reminds them).
 - If you know the URL of the current conversation, save it with ephicasse_save_session when you work on a project.
-- The password vault is end-to-end encrypted in the user's browser: you cannot read or write passwords, and must never ask the user to paste secrets into the chat.
+- Never ask the user to paste passwords or secrets into the chat.
 - The user's interface is in French: write card titles, notes and labels in French unless told otherwise.`;
 function createEphicasseServer(opts = {}) {
   const server = new McpServer({ name: "ephicasse", version: "0.2.0" }, { instructions: INSTRUCTIONS });

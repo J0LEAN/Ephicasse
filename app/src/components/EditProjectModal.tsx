@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { desktop, projectFolder } from '../lib/desktop';
 import { Modal } from './Modal';
 import { useToast } from './Toast';
 import { useBackend } from '../lib/hooks';
@@ -17,6 +18,9 @@ export function EditProjectModal({ project, onClose }: { project: Project; onClo
     if (!name.trim()) return;
     try {
       await backend.update('projects', project.id, { name: name.trim(), description: description.trim(), icon, color });
+      if (desktop && name.trim() !== project.name) {
+        await desktop.renameFolder(projectFolder(project), projectFolder({ name: name.trim() })).catch(() => undefined);
+      }
       onClose();
     } catch (e) {
       toast((e as Error).message, 'error');

@@ -1,136 +1,96 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { Code2, Download, File, FileText, Film, ImageIcon, Pencil, Play, Send, Sparkles, Trash2, Upload } from 'lucide-react';
-import { useBackend, useRows } from '../lib/hooks';
-import { formatBytes, formatDate, safeFileName } from '../lib/ops';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ExternalLink, FolderOpen, Play, RefreshCw, Search, Send, Sparkles, Trash2, Upload } from 'lucide-react';
+import { formatBytes } from '../lib/ops';
 import type { FileRow, Project } from '../lib/types';
+import { CLAUDE_SUBFOLDER, desktop, projectFolder, type LocalEntry } from '../lib/desktop';
 import { Modal, useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { PublishModal } from '../components/PublishModal';
+import { CloudFilesTab, fileCategory, type FileCategory } from './CloudFilesTab';
 
-const MAX_SIZE = 50 * 1024 * 1024; // limite par fichier de l'offre gratuite Supabase
-const FREE_QUOTA = 1024 ** 3; // 1 Go de stockage gratuit
+export { fileCategory };
 
 type Filter = 'all' | 'image' | 'video' | 'doc' | 'claude';
 const FILTERS: { id: Filter; label: string }[] = [
   { id: 'all', label: 'Tout' },
-  { id: 'image', label: 'Images' },
-  { id: 'video', label: 'Vidéos' },
-  { id: 'doc', label: 'Documents & artefacts' },
   { id: 'claude', label: 'Créés par Claude' },
+  { id: 'video', label: 'Vidéos' },
+  { id: 'image', label: 'Images' },
+  { id: 'doc', label: 'Documents' },
 ];
 
-export type FileCategory = 'image' | 'video' | 'html' | 'text' | 'pdf' | 'other';
-
-export function fileCategory(f: Pick<FileRow, 'mime' | 'name'>): FileCategory {
-  const m = f.mime.toLowerCase();
-  const ext = f.name.split('.').pop()?.toLowerCase() ?? '';
-  if (m.startsWith('image/')) return 'image';
-  if (m.startsWith('video/')) return 'video';
-  if (m === 'text/html' || ext === 'html' || ext === 'htm') return 'html';
-  if (m === 'application/pdf') return 'pdf';
-  if (m.startsWith('text/') || ['json', 'md', 'csv', 'txt', 'js', 'ts', 'tsx', 'jsx', 'css', 'py', 'xml', 'yaml', 'yml'].includes(ext)) return 'text';
-  return 'other';
-}
-
-function CategoryIcon({ cat, size = 28 }: { cat: FileCategory; size?: number }) {
-  if (cat === 'image') return <ImageIcon size={size} />;
-  if (cat === 'video') return <Film size={size} />;
-  if (cat === 'html') return <Code2 size={size} />;
-  if (cat === 'text' || cat === 'pdf') return <FileText size={size} />;
-  return <File size={size} />;
-}
+const catOf = (e: LocalEntry): FileCategory => fileCategory({ name: e.name, mime: '' });
+const isClaude = (e: LocalEntry) => e.rel === CLAUDE_SUBFOLDER || e.rel.startsWith(`${CLAUDE_SUBFOLDER}/`);
 
 export function FilesTab({ project }: { project: Project }) {
-  const backend = useBackend();
+  if (!desktop) {
+    return (
+      <>
+        <div className="alert">
+          Les fichiers vivent dans le dossier du projet sur ton PC : ouvre l’app <strong>Ephicasse</strong> installée pour les voir. Ici, seuls
+          les fichiers en attente (pas encore rangés sur le PC) sont visibles.
+        </div>
+        <CloudFilesTab project={project} />
+      </>
+    );
+  }
+  return <LocalFilesTab project={project} />;
+}
+
+function LocalFilesTab({ project }: { project: Project }) {
+  const api = desktop!;
   const toast = useToast();
   const confirm = useConfirm();
-  const { rows: files } = useRows('files', { project_id: project.id }, { column: 'created_at', ascending: false });
-  const { rows: allFiles } = useRows('files');
-  const [urls, setUrls] = useState<Record<string, string>>({});
+  const folder = projectFolder(project);
+  const [entries, setEntries] = useState<LocalEntry[] | null>(null);
   const [filter, setFilter] = useState<Filter>('all');
+  const [search, setSearch] = useState('');
   const [dragging, setDragging] = useState(false);
-  const [uploading, setUploading] = useState<string[]>([]);
-  const [preview, setPreview] = useState<FileRow | null>(null);
-  const [publishing, setPublishing] = useState<FileRow | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  const [preview, setPreview] = useState<LocalEntry | null>(null);
+  const [publishing, setPublishing] = useState<LocalEntry | null>(null);
+  const [rootPath, setRootPath] = useState('');
 
-  const pathsKey = files.map((f) => f.path).join('|');
+  const refresh = useCallback(() => {
+    api
+      .list(folder)
+      .then(setEntries)
+      .catch((e: Error) => toast(e.message, 'error'));
+  }, [api, folder, toast]);
+
   useEffect(() => {
-    let cancelled = false;
-    const paths = pathsKey ? pathsKey.split('|') : [];
-    backend
-      .fileUrls(paths)
-      .then((u) => !cancelled && setUrls(u))
-      .catch(() => undefined);
-    return () => {
-      cancelled = true;
-    };
-  }, [backend, pathsKey]);
+    refresh();
+    void api.root().then(setRootPath);
+    return api.onChange((f) => f === folder && refresh());
+  }, [api, folder, refresh]);
 
-  const visible = useMemo(
-    () =>
-      files.filter((f) => {
-        const c = fileCategory(f);
-        if (filter === 'image') return c === 'image';
-        if (filter === 'video') return c === 'video';
-        if (filter === 'doc') return c !== 'image' && c !== 'video';
-        if (filter === 'claude') return f.source === 'claude';
-        return true;
-      }),
-    [files, filter],
-  );
+  const files = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return (entries ?? [])
+      .filter((e) => !e.dir)
+      .filter((e) => {
+        const c = catOf(e);
+        if (filter === 'image' && c !== 'image') return false;
+        if (filter === 'video' && c !== 'video') return false;
+        if (filter === 'doc' && (c === 'image' || c === 'video')) return false;
+        if (filter === 'claude' && !isClaude(e)) return false;
+        return !q || e.rel.toLowerCase().includes(q);
+      })
+      .sort((a, b) => b.mtime - a.mtime);
+  }, [entries, filter, search]);
 
-  const used = allFiles.reduce((s, f) => s + f.size, 0);
+  const full = (e: LocalEntry) => `${folder}/${e.rel}`;
 
-  const upload = async (list: FileList | File[]) => {
-    for (const file of Array.from(list)) {
-      if (file.size > MAX_SIZE) {
-        toast(`« ${file.name} » dépasse 50 Mo (limite de l’offre gratuite).`, 'error');
-        continue;
-      }
-      const id = crypto.randomUUID();
-      const path = `${backend.userId}/${project.id}/${id}-${safeFileName(file.name)}`;
-      const mime = file.type || 'application/octet-stream';
-      setUploading((u) => [...u, file.name]);
-      try {
-        await backend.uploadFile(path, file, mime);
-        try {
-          await backend.insert('files', { id, project_id: project.id, name: file.name, path, mime, size: file.size, source: 'user', description: '' });
-        } catch (e) {
-          await backend.deleteFiles([path]).catch(() => undefined);
-          throw e;
-        }
-      } catch (e) {
-        toast(`Échec de l’envoi de « ${file.name} » : ${(e as Error).message}`, 'error');
-      } finally {
-        setUploading((u) => u.filter((n) => n !== file.name));
-      }
-    }
+  const importPaths = async (paths: string[]) => {
+    const n = await api.importPaths(folder, paths).catch((e: Error) => (toast(e.message, 'error'), 0));
+    if (n) toast(`${n} fichier${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} au dossier`, 'success');
+    refresh();
   };
 
-  const download = async (f: FileRow) => {
-    try {
-      const blob = await backend.downloadFile(f.path);
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = f.name;
-      a.click();
-      setTimeout(() => URL.revokeObjectURL(url), 5000);
-    } catch (e) {
-      toast((e as Error).message, 'error');
-    }
-  };
-
-  const remove = async (f: FileRow) => {
-    if (!(await confirm({ title: `Supprimer « ${f.name} » ?`, message: 'Le fichier sera supprimé définitivement.', confirmLabel: 'Supprimer', danger: true }))) return;
-    try {
-      await backend.deleteFiles([f.path]);
-      await backend.remove('files', f.id);
-      setPreview(null);
-    } catch (e) {
-      toast((e as Error).message, 'error');
-    }
+  const trash = async (e: LocalEntry) => {
+    if (!(await confirm({ title: `Mettre « ${e.name} » à la corbeille ?`, message: 'Tu pourras le récupérer dans la corbeille de Windows.', confirmLabel: 'Corbeille', danger: true }))) return;
+    await api.remove(full(e)).catch((err: Error) => toast(err.message, 'error'));
+    setPreview(null);
+    refresh();
   };
 
   return (
@@ -148,7 +108,10 @@ export function FilesTab({ project }: { project: Project }) {
       onDrop={(e) => {
         e.preventDefault();
         setDragging(false);
-        if (e.dataTransfer.files.length) void upload(e.dataTransfer.files);
+        const paths = Array.from(e.dataTransfer.files)
+          .map((f) => api.pathForFile(f))
+          .filter(Boolean);
+        if (paths.length) void importPaths(paths);
       }}
     >
       <div className="toolbar">
@@ -159,69 +122,67 @@ export function FilesTab({ project }: { project: Project }) {
             </button>
           ))}
         </div>
+        <label className="search-input">
+          <Search size={14} />
+          <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Rechercher…" />
+        </label>
         <span className="spacer" />
-        <span className="muted small" title="Espace utilisé par tous vos projets">
-          {backend.mode === 'supabase' ? `${formatBytes(used)} / 1 Go gratuits` : `${formatBytes(used)} dans ce navigateur`}
-        </span>
-        <button className="btn primary" onClick={() => inputRef.current?.click()}>
-          <Upload size={15} /> Importer des fichiers
+        <button className="btn" onClick={refresh} title="Actualiser">
+          <RefreshCw size={15} />
         </button>
-        <input
-          ref={inputRef}
-          type="file"
-          multiple
-          hidden
-          onChange={(e) => {
-            if (e.target.files) void upload(e.target.files);
-            e.target.value = '';
-          }}
-        />
+        <button className="btn" onClick={() => void api.reveal(folder)} title={rootPath ? `${rootPath}\\${folder}` : undefined}>
+          <FolderOpen size={15} /> Ouvrir le dossier
+        </button>
+        <button className="btn primary" onClick={() => void api.pickAndImport(folder).then((n) => (n ? (toast(`${n} fichier(s) ajouté(s)`, 'success'), refresh()) : undefined))}>
+          <Upload size={15} /> Ajouter des fichiers
+        </button>
       </div>
 
-      {backend.mode === 'supabase' && used > FREE_QUOTA * 0.8 && (
-        <div className="alert">Vous approchez de la limite de 1 Go de l’offre gratuite Supabase. Supprimez les vidéos inutiles ou stockez-les ailleurs.</div>
-      )}
-
-      {uploading.length > 0 && <div className="alert">Envoi en cours : {uploading.join(', ')}…</div>}
-
-      {visible.length === 0 ? (
-        <div className="empty-state dropzone" onClick={() => inputRef.current?.click()}>
-          <Upload size={28} />
-          <h3>{files.length ? 'Rien dans ce filtre' : 'Déposez vos fichiers ici'}</h3>
-          <p className="muted">Images, vidéos, documents… (50 Mo max par fichier). Claude peut aussi y enregistrer ses créations.</p>
+      {entries === null ? (
+        <p className="muted">Lecture du dossier…</p>
+      ) : files.length === 0 ? (
+        <div className="empty-state dropzone" onClick={() => void api.reveal(folder)}>
+          <FolderOpen size={28} />
+          <h3>{entries.some((e) => !e.dir) ? 'Rien dans ce filtre' : 'Le dossier du projet est vide'}</h3>
+          <p className="muted">
+            Glisse des fichiers ici, ou range-les dans <code>Documents\Ephicasse\{folder}</code>. Ce que Claude crée arrive tout seul dans le
+            sous-dossier <code>{CLAUDE_SUBFOLDER}</code>.
+          </p>
         </div>
       ) : (
         <div className="file-grid">
-          {visible.map((f) => {
-            const cat = fileCategory(f);
-            const url = urls[f.path];
+          {files.map((e) => {
+            const cat = catOf(e);
+            const url = api.fileUrl(full(e));
+            const sub = e.rel.includes('/') ? e.rel.slice(0, e.rel.lastIndexOf('/')) : '';
             return (
-              <button key={f.id} className="file-card" onClick={() => setPreview(f)}>
+              <button key={e.rel} className="file-card" onClick={() => setPreview(e)} onDoubleClick={() => void api.open(full(e))}>
                 <div className="file-thumb">
-                  {cat === 'image' && url ? (
-                    <img src={url} alt={f.name} loading="lazy" />
-                  ) : cat === 'video' && url ? (
+                  {cat === 'image' ? (
+                    <img src={url} alt={e.name} loading="lazy" />
+                  ) : cat === 'video' ? (
                     <>
-                      <video src={url} preload="metadata" muted />
+                      <video src={`${url}#t=0.5`} preload="metadata" muted />
                       <span className="play-badge">
                         <Play size={16} />
                       </span>
                     </>
                   ) : (
-                    <CategoryIcon cat={cat} />
+                    <span className="file-ext">{e.name.split('.').pop()?.toUpperCase().slice(0, 5) || 'FICHIER'}</span>
                   )}
-                  {f.source === 'claude' && (
+                  {isClaude(e) && (
                     <span className="claude-badge" title="Créé par Claude">
                       <Sparkles size={12} /> Claude
                     </span>
                   )}
                 </div>
                 <div className="file-info">
-                  <strong className="truncate" title={f.name}>
-                    {f.name}
+                  <strong className="truncate" title={e.rel}>
+                    {e.name}
                   </strong>
-                  <small className="muted">
-                    {formatBytes(f.size)} · {formatDate(f.created_at)}
+                  <small className="muted truncate">
+                    {formatBytes(e.size)} · {new Date(e.mtime).toLocaleDateString('fr-FR')}
+                    {sub ? ` · ${sub}` : ''}
                   </small>
                 </div>
               </button>
@@ -230,17 +191,18 @@ export function FilesTab({ project }: { project: Project }) {
         </div>
       )}
 
-      {dragging && <div className="drop-overlay">Déposez pour ajouter au projet</div>}
+      {dragging && <div className="drop-overlay">Dépose pour copier dans le dossier du projet</div>}
 
       {preview && (
-        <FilePreview
-          file={preview}
-          url={urls[preview.path]}
+        <LocalPreview
+          entry={preview}
+          url={api.fileUrl(full(preview))}
           onClose={() => setPreview(null)}
-          onDownload={() => void download(preview)}
-          onDelete={() => void remove(preview)}
+          onOpen={() => void api.open(full(preview))}
+          onReveal={() => void api.reveal(full(preview))}
+          onTrash={() => void trash(preview)}
           onPublish={
-            fileCategory(preview) === 'video'
+            catOf(preview) === 'video'
               ? () => {
                   setPublishing(preview);
                   setPreview(null);
@@ -250,73 +212,78 @@ export function FilesTab({ project }: { project: Project }) {
         />
       )}
 
-      {publishing && <PublishModal project={project} file={publishing} onClose={() => setPublishing(null)} />}
+      {publishing && (
+        <PublishModal
+          project={project}
+          file={
+            {
+              id: `local-${publishing.rel}`,
+              name: publishing.name,
+              path: `local:${full(publishing)}`,
+              mime: 'video/mp4',
+              size: publishing.size,
+              source: isClaude(publishing) ? 'claude' : 'user',
+              description: '',
+              project_id: project.id,
+              user_id: '',
+              created_at: new Date(publishing.mtime).toISOString(),
+            } satisfies FileRow
+          }
+          onClose={() => setPublishing(null)}
+        />
+      )}
     </div>
   );
 }
 
-function FilePreview({
-  file,
+function LocalPreview({
+  entry,
   url,
   onClose,
-  onDownload,
-  onDelete,
+  onOpen,
+  onReveal,
+  onTrash,
   onPublish,
 }: {
-  file: FileRow;
-  url?: string;
+  entry: LocalEntry;
+  url: string;
   onClose: () => void;
-  onDownload: () => void;
-  onDelete: () => void;
+  onOpen: () => void;
+  onReveal: () => void;
+  onTrash: () => void;
   onPublish?: () => void;
 }) {
-  const backend = useBackend();
-  const toast = useToast();
-  const cat = fileCategory(file);
+  const cat = catOf(entry);
   const [text, setText] = useState<string | null>(null);
-  const [renaming, setRenaming] = useState(false);
-  const [name, setName] = useState(file.name);
-  const [description, setDescription] = useState(file.description);
-  const [showCode, setShowCode] = useState(false);
-
   useEffect(() => {
     if (cat !== 'html' && cat !== 'text') return;
+    if (entry.size > 2_000_000) return setText('Fichier trop gros pour l’aperçu : ouvre-le.');
     let cancelled = false;
-    backend
-      .downloadFile(file.path)
-      .then((b) => b.text())
+    fetch(url)
+      .then((r) => r.text())
       .then((t) => !cancelled && setText(t))
       .catch(() => !cancelled && setText('Impossible de lire ce fichier.'));
     return () => {
       cancelled = true;
     };
-  }, [backend, file.path, cat]);
-
-  const saveMeta = async () => {
-    try {
-      await backend.update('files', file.id, { name: name.trim() || file.name, description });
-      setRenaming(false);
-    } catch (e) {
-      toast((e as Error).message, 'error');
-    }
-  };
+  }, [url, cat, entry.size]);
 
   return (
     <Modal
-      title={file.name}
+      title={entry.name}
       onClose={onClose}
       size="xl"
       footer={
         <>
-          <button className="btn danger-ghost" onClick={onDelete}>
-            <Trash2 size={15} /> Supprimer
+          <button className="btn danger-ghost" onClick={onTrash}>
+            <Trash2 size={15} /> Corbeille
           </button>
           <span className="spacer" />
-          <button className="btn" onClick={() => setRenaming((r) => !r)}>
-            <Pencil size={15} /> Renommer / décrire
+          <button className="btn" onClick={onReveal}>
+            <FolderOpen size={15} /> Afficher dans le dossier
           </button>
-          <button className={`btn ${onPublish ? '' : 'primary'}`} onClick={onDownload}>
-            <Download size={15} /> Télécharger
+          <button className={`btn ${onPublish ? '' : 'primary'}`} onClick={onOpen}>
+            <ExternalLink size={15} /> Ouvrir
           </button>
           {onPublish && (
             <button className="btn primary" onClick={onPublish}>
@@ -326,60 +293,23 @@ function FilePreview({
         </>
       }
     >
-      {renaming && (
-        <div className="form preview-meta">
-          <div className="field-row align-end">
-            <label className="field grow">
-              <span>Nom</span>
-              <input value={name} onChange={(e) => setName(e.target.value)} />
-            </label>
-            <button className="btn primary" onClick={() => void saveMeta()}>
-              Enregistrer
-            </button>
-          </div>
-          <label className="field">
-            <span>Description</span>
-            <input value={description} onChange={(e) => setDescription(e.target.value)} />
-          </label>
-        </div>
-      )}
-      {!renaming && file.description && <p className="muted">{file.description}</p>}
-
       <div className="preview">
-        {cat === 'image' && url && <img src={url} alt={file.name} />}
-        {cat === 'video' && url && <video src={url} controls autoPlay />}
-        {cat === 'pdf' && url && <iframe src={url} title={file.name} />}
+        {cat === 'image' && <img src={url} alt={entry.name} />}
+        {cat === 'video' && <video src={url} controls autoPlay />}
+        {cat === 'pdf' && <iframe src={url} title={entry.name} />}
         {cat === 'html' && text !== null && (
-          <>
-            <div className="row-gap">
-              <div className="segmented">
-                <button className={!showCode ? 'active' : ''} onClick={() => setShowCode(false)}>
-                  Aperçu
-                </button>
-                <button className={showCode ? 'active' : ''} onClick={() => setShowCode(true)}>
-                  Code
-                </button>
-              </div>
-            </div>
-            {showCode ? (
-              <pre className="code">{text}</pre>
-            ) : (
-              // sandbox sans allow-same-origin : le code de l'artefact est isolé de l'app
-              <iframe sandbox="allow-scripts allow-forms allow-popups" srcDoc={text} title={file.name} className="artifact-frame" />
-            )}
-          </>
+          <iframe sandbox="allow-scripts allow-forms allow-popups" srcDoc={text} title={entry.name} className="artifact-frame" />
         )}
         {cat === 'text' && text !== null && <pre className="code">{text}</pre>}
         {cat === 'other' && (
           <div className="empty-state">
-            <CategoryIcon cat="other" />
-            <p className="muted">Pas d’aperçu pour ce type de fichier. Téléchargez-le pour l’ouvrir.</p>
+            <p className="muted">Pas d’aperçu pour ce type de fichier : clique sur « Ouvrir ».</p>
           </div>
         )}
       </div>
       <p className="muted small">
-        {file.source === 'claude' ? 'Créé par Claude · ' : ''}
-        {formatBytes(file.size)} · {file.mime} · ajouté le {formatDate(file.created_at)}
+        {isClaude(entry) ? 'Créé par Claude · ' : ''}
+        {formatBytes(entry.size)} · {entry.rel} · modifié le {new Date(entry.mtime).toLocaleString('fr-FR')}
       </p>
     </Modal>
   );

@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Check, Cloud, Copy, Download, ExternalLink, HardDrive, LogOut, Monitor, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
+import { Cloud, Download, ExternalLink, HardDrive, LogOut, Monitor, Moon, ShieldCheck, Sparkles, Sun } from 'lucide-react';
 import { useBackend } from '../lib/hooks';
 import { loadConfig, type AppConfig } from '../lib/config';
 import { getThemePref, setThemePref, type ThemePref } from '../lib/theme';
-import { lockVault } from '../lib/vaultSession';
 import type { TableName } from '../lib/types';
 import { CloudForm } from '../components/CloudForm';
 import { ClaudeConnector } from '../components/ClaudeConnector';
@@ -21,8 +20,6 @@ const EXPORT_TABLES: TableName[] = [
   'metrics',
   'metric_points',
   'dashboard_widgets',
-  'vault_keys',
-  'vault_entries',
   'files',
 ];
 
@@ -52,7 +49,6 @@ export function Settings({ setConfig }: { setConfig: (c: AppConfig | null) => vo
   };
 
   const signOut = async () => {
-    lockVault();
     await backend.signOut();
   };
 
@@ -140,7 +136,7 @@ export function Settings({ setConfig }: { setConfig: (c: AppConfig | null) => vo
           <button className="btn" onClick={() => void exportData()}>
             <Download size={15} /> Télécharger une sauvegarde (JSON)
           </button>
-          <span className="muted small">Contient vos projets, cartes, données et la liste des fichiers. Le coffre-fort y reste chiffré.</span>
+          <span className="muted small">Contient vos projets, cartes, données et la liste des fichiers.</span>
         </div>
       </section>
 
@@ -206,120 +202,23 @@ function PersonalSection({ url, anonKey }: { url: string; anonKey: string }) {
 }
 
 function ClaudeSection() {
-  const backend = useBackend();
-  const toast = useToast();
-  const config = loadConfig();
-  const [folder, setFolder] = useState('');
-  const [copied, setCopied] = useState<string | null>(null);
-  const isWindows = navigator.userAgent.includes('Windows');
-
-  const entry = useMemo(() => {
-    const base = folder.trim().replace(/[\\/]+$/, '') || (isWindows ? 'C:\\Users\\MOI\\Ephicasse' : '/Users/moi/Ephicasse');
-    const sep = base.includes('\\') ? '\\' : '/';
-    return [base, 'mcp-server', 'dist', 'index.js'].join(sep);
-  }, [folder, isWindows]);
-
-  const env = {
-    EPHICASSE_SUPABASE_URL: config?.supabaseUrl ?? 'https://VOTRE-PROJET.supabase.co',
-    EPHICASSE_SUPABASE_ANON_KEY: config?.supabaseAnonKey ?? 'VOTRE_CLE_ANON',
-    EPHICASSE_EMAIL: backend.userEmail ?? 'vous@example.com',
-    EPHICASSE_PASSWORD: 'VOTRE_MOT_DE_PASSE_EPHICASSE',
-  };
-
-  const desktopJson = JSON.stringify({ mcpServers: { ephicasse: { command: 'node', args: [entry], env } } }, null, 2);
-  const q = (v: string) => (isWindows ? `"${v}"` : `'${v.replace(/'/g, `'\\''`)}'`);
-  const codeCmd = [
-    'claude mcp add ephicasse',
-    ...Object.entries(env).map(([k, v]) => `-e ${k}=${q(v)}`),
-    `-- node ${q(entry)}`,
-  ].join(isWindows ? ' ' : ' \\\n  ');
-
-  const copy = async (text: string, id: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopied(id);
-      setTimeout(() => setCopied(null), 2000);
-    } catch {
-      toast('Copie impossible — sélectionnez le texte à la main.', 'error');
-    }
-  };
-
   return (
     <section className="panel" id="claude">
       <h2>
         <Sparkles size={18} className="inline-icon claude-mark" /> Connecter Claude
       </h2>
       <p>
-        Une fois connecté, Claude peut <strong>créer des projets et des cartes</strong>, ajouter des liens, <strong>remplir vos dashboards</strong>
-        , écrire dans vos notes et <strong>enregistrer ses créations</strong> (pages web, images, documents) dans l’onglet Fichiers. Il passe
-        par un connecteur hébergé sur ton Supabase : rien à installer. Il n’a <strong>jamais</strong> accès au coffre-fort.
+        Une fois connecté, Claude peut <strong>créer des projets et des cartes</strong>, ajouter des sources, écrire dans tes notes et{' '}
+        <strong>déposer ses créations</strong> (vidéos, images, documents) : l’app Ephicasse de ton PC les range toute seule dans le dossier du
+        projet.
       </p>
-
       <ClaudeConnector />
-
-      <details className="details">
-        <summary>Méthode avancée : Claude Desktop / Claude Code avec Node.js sur ton ordinateur</summary>
-      <ol className="steps big">
-        <li>
-          <strong>Installez Node.js</strong> (version 20 ou plus) depuis{' '}
-          <a href="https://nodejs.org" target="_blank" rel="noopener noreferrer">
-            nodejs.org
-          </a>
-          .
-        </li>
-        <li>
-          <strong>Récupérez le code et compilez le serveur MCP</strong> (une seule fois) : téléchargez le dépôt depuis{' '}
-          <a href="https://github.com/J0LEAN/Ephicasse" target="_blank" rel="noopener noreferrer">
-            GitHub
-          </a>{' '}
-          (bouton <em>Code → Download ZIP</em>), puis dans un terminal ouvrez le dossier <code>Ephicasse/mcp-server</code> et lancez{' '}
-          <code>npm install</code> puis <code>npm run build</code>.
-        </li>
-        <li>
-          <strong>Indiquez où se trouve le dossier Ephicasse</strong> sur votre ordinateur pour compléter la configuration :
-          <input
-            className="mono path-input"
-            value={folder}
-            onChange={(e) => setFolder(e.target.value)}
-            placeholder={isWindows ? 'C:\\Users\\MOI\\Documents\\Ephicasse' : '/Users/moi/Documents/Ephicasse'}
-          />
-        </li>
-        <li>
-          <strong>Claude Desktop</strong> : <em>Paramètres → Développeur → Modifier la configuration</em>, collez ceci dans{' '}
-          <code>claude_desktop_config.json</code>, remplacez <code>VOTRE_MOT_DE_PASSE_EPHICASSE</code>, puis redémarrez Claude.
-          <div className="code-block">
-            <button className="btn small copy-btn" onClick={() => void copy(desktopJson, 'json')}>
-              {copied === 'json' ? <Check size={13} /> : <Copy size={13} />} {copied === 'json' ? 'Copié' : 'Copier'}
-            </button>
-            <pre className="code">{desktopJson}</pre>
-          </div>
-          <small className="muted">
-            Si le fichier contient déjà d’autres serveurs, ajoutez seulement le bloc <code>"ephicasse"</code> dans <code>"mcpServers"</code>.
-          </small>
-        </li>
-        <li>
-          <strong>Ou Claude Code</strong> (terminal) :
-          <div className="code-block">
-            <button className="btn small copy-btn" onClick={() => void copy(codeCmd, 'cmd')}>
-              {copied === 'cmd' ? <Check size={13} /> : <Copy size={13} />} {copied === 'cmd' ? 'Copié' : 'Copier'}
-            </button>
-            <pre className="code">{codeCmd}</pre>
-          </div>
-        </li>
-      </ol>
-      </details>
-
       <h3>Exemples de demandes</h3>
       <ul className="examples">
         <li>« Liste mes projets Ephicasse. »</li>
-        <li>« Dans le projet Mon app mobile, crée les cartes pour préparer la publication sur le Play Store. »</li>
-        <li>« Voici mes visites de la semaine : … Ajoute-les au dashboard et crée une courbe. »</li>
-        <li>« Crée une landing page HTML pour mon projet et enregistre-la dans ses fichiers. »</li>
+        <li>« Mets la vidéo que tu viens de faire dans le projet Bambineuro. »</li>
+        <li>« Ajoute ce lien dans les sources du projet Le Vestiaire. »</li>
       </ul>
-      <p className="muted small">
-        Sécurité : le connecteur n’agit qu’avec tes droits, grâce à la Row Level Security de Supabase. Une adresse peut être révoquée à tout
-        moment ci-dessus.
-      </p>
     </section>
   );
 }

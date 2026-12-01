@@ -11,12 +11,11 @@ import { EditProjectModal } from '../components/EditProjectModal';
 import { OverviewTab } from '../tabs/OverviewTab';
 import { BoardTab } from '../tabs/BoardTab';
 import { DashboardTab } from '../tabs/DashboardTab';
-import { VaultTab } from '../tabs/VaultTab';
 import { FilesTab } from '../tabs/FilesTab';
 import { NotesTab } from '../tabs/NotesTab';
 import { ClaudeTab } from '../tabs/ClaudeTab';
 
-const ADDABLE: TabKind[] = ['board', 'dashboard', 'vault', 'files', 'notes'];
+const ADDABLE: TabKind[] = ['board', 'dashboard', 'files', 'notes'];
 
 export function ProjectPage() {
   const { projectId = '', tabId } = useParams();
@@ -225,8 +224,8 @@ function TabContent({ project, tab, tabs }: { project: Project; tab: ProjectTab 
       return <BoardTab key={tab.id} project={project} tab={tab} />;
     case 'dashboard':
       return <DashboardTab key={tab.id} project={project} tab={tab} />;
-    case 'vault':
-      return <VaultTab key={tab.id} project={project} />;
+    default:
+      return null;
     case 'files':
       return <FilesTab key={tab.id} project={project} />;
     case 'notes':

@@ -101,6 +101,50 @@ export function registerFileTools(server: McpServer, opts: { localFiles?: boolea
     },
   );
 
+  defineTool(
+    server,
+    "ephicasse_prepare_upload",
+    {
+      title: "Send a big file (video, image…) to a project",
+      description:
+        "Use this to send any binary or large file you created (video, image, PDF, zip…) to a project, instead of ephicasse_save_file. Returns a one-time upload URL and a ready-to-run curl command: run it from your shell, in the directory holding the file. The user's Ephicasse desktop app then downloads it into Documents/Ephicasse/<project>/Claude/ on their PC. Max 50 MB per file (re-encode bigger videos, e.g. ffmpeg -crf 28). The URL expires after 2 hours.",
+      inputSchema: {
+        project: projectRef,
+        filename: z.string().min(1).describe("File name with extension, e.g. episode-3.mp4"),
+        description: z.string().optional(),
+        mime: z.string().optional(),
+        size: z.number().int().nonnegative().optional().describe("File size in bytes, if known"),
+      },
+    },
+    async ({ project, filename, description, mime, size }, ctx) => {
+      if (size !== undefined && size > MAX_FILE_BYTES) {
+        throw new UserError(`Fichier trop volumineux (${formatBytes(size)}). Limite : ${formatBytes(MAX_FILE_BYTES)} — ré-encode-le plus léger.`);
+      }
+      const p = await resolveProject(ctx, project);
+      const name = basename(filename.trim());
+      const id = randomUUID();
+      const contentType = mime?.trim() || mimeFromName(name);
+      const path = `${ctx.userId}/${p.id}/${id}-${sanitizeFileName(name)}`;
+      const { data, error } = await ctx.sb.storage.from(BUCKET).createSignedUploadUrl(path);
+      if (error || !data) throw new UserError(`Préparation de l'envoi impossible : ${error?.message ?? "inconnue"}`);
+      await q<FileRow>(
+        ctx.sb
+          .from("files")
+          .insert({ id, project_id: p.id, name, path, mime: contentType, size: size ?? 0, source: "claude", description: description ?? "" })
+          .select()
+          .single(),
+      );
+      const curl = `curl -sS --fail -X PUT -H 'Content-Type: ${contentType}' --data-binary @'${name.replace(/'/g, "'\\''")}' '${data.signedUrl}'`;
+      return {
+        message: `Envoi prêt pour « ${name} » dans « ${p.name} ». Lance la commande curl (depuis le dossier du fichier, ou remplace le chemin après @). Le fichier apparaîtra ensuite dans le dossier Claude du projet sur le PC dès que l'app Ephicasse est ouverte.`,
+        upload_url: data.signedUrl,
+        method: "PUT",
+        headers: { "Content-Type": contentType },
+        curl,
+      };
+    },
+  );
+
   if (opts.localFiles !== false) {
   defineTool(
     server,

@@ -14,14 +14,12 @@ const DEFAULTS: { [K in TableName]: Partial<Tables[K]> } = {
   metrics: { unit: '', format: 'number', source: 'manual' },
   metric_points: {},
   dashboard_widgets: { title: '', metric_ids: [], config: {}, position: 0, width: 1 },
-  vault_keys: {},
-  vault_entries: {},
   files: { mime: 'application/octet-stream', size: 0, source: 'user', description: '' },
   mcp_tokens: { label: 'Claude', last_used_at: null },
   scheduled_posts: { file_id: null, title: '', description: '', hashtags: '', networks: [], overrides: {}, done: [], status: 'planned', created_by: 'user' },
 };
 
-const HAS_UPDATED_AT: TableName[] = ['projects', 'project_tabs', 'board_cards', 'vault_entries', 'scheduled_posts'];
+const HAS_UPDATED_AT: TableName[] = ['projects', 'project_tabs', 'board_cards', 'scheduled_posts'];
 
 /** Suppressions en cascade (comme les "on delete cascade" SQL). */
 const CASCADE: Partial<Record<TableName, { table: TableName; fk: string }[]>> = {
@@ -32,7 +30,6 @@ const CASCADE: Partial<Record<TableName, { table: TableName; fk: string }[]>> = 
     { table: 'board_cards', fk: 'project_id' },
     { table: 'metrics', fk: 'project_id' },
     { table: 'dashboard_widgets', fk: 'project_id' },
-    { table: 'vault_entries', fk: 'project_id' },
     { table: 'files', fk: 'project_id' },
     { table: 'scheduled_posts', fk: 'project_id' },
   ],

@@ -1,6 +1,8 @@
 # Ephicasse
 
-Gestionnaire de projets à **cartes** (dans l'esprit de Trello), pensé pour l'ordinateur et connecté à **Claude**.
+Gestionnaire de projets **personnel**, installé sur ton PC Windows et connecté à **Claude** : quand tu travailles sur un projet, tu retrouves en un clic ses sources, ses fichiers et tes conversations Claude.
+
+**Télécharger l'app : <https://github.com/J0LEAN/Ephicasse/releases/latest/download/Ephicasse-Setup.exe>**
 
 **Version web : <https://pepouzeapp.com/Ephicasse/>** — rien à installer, elle s'ouvre dans le navigateur et se met à jour toute seule à chaque modification du code. La mise en ligne demande deux clics, une seule fois : voir [« Version web »](#1-version-web-rien-à-installer).
 
@@ -10,8 +12,7 @@ Chaque projet est une case sur la page d'accueil. Un clic l'ouvre, avec :
 - Des **onglets** que tu ouvres selon le besoin :
   - **Tableau** : colonnes et cartes à glisser-déposer (étiquettes, échéances, description).
   - **Dashboard** : un créateur de tableaux de bord. Il propose des chiffres clés, des courbes, des barres, des tableaux et des notes, sur tes propres données (visites du site, revenus pub Play Store, téléchargements…). Ces données se saisissent à la main, s'importent en CSV ou sont envoyées par Claude.
-  - **Coffre-fort** : mots de passe et clés d'API, **chiffrés dans ton navigateur** avec un mot de passe maître. Ni le cloud ni Claude ne peuvent les lire.
-  - **Fichiers** : images, vidéos, documents, et les créations de Claude (pages HTML, SVG…), avec un aperçu.
+  - **Fichiers** : le **vrai dossier du projet sur ton PC** (`Documents\Ephicasse\<Projet>`). Aperçu des images et vidéos, glisser-déposer depuis l'explorateur, ouverture dans l'application habituelle. Ce que Claude crée (même dans une session cloud) arrive tout seul dans le sous-dossier `Claude`.
   - **Notes** : un bloc-notes libre.
 - **Publications** : écrire une fois le texte d'une vidéo, la publier réseau par réseau en quelques clics (YouTube, TikTok, Instagram, Facebook, X, LinkedIn, Threads) ou la **programmer** : rappel à l'heure prévue, ajout à l'agenda du téléphone, et Claude peut aussi programmer. La première fois, l'app donne un petit script à exécuter dans Supabase.
 - **Claude**, connecté par un serveur MCP : il peut créer des projets et des cartes, ajouter des liens, remplir les dashboards, écrire dans les notes et déposer ses fichiers. Tout ce qu'il crée est marqué « Claude ».
@@ -91,7 +92,7 @@ Autres hébergeurs gratuits possibles (Vercel, Netlify, Cloudflare Pages) : doss
 3. Dans Ephicasse, clique sur **Créer mon adresse**, puis **Tester**.
 4. Sur [claude.ai → Paramètres → Connecteurs](https://claude.ai/settings/connectors), ajoute un connecteur personnalisé nommé *Ephicasse* avec cette adresse.
 
-L'adresse contient un jeton secret (seule son empreinte est stockée). Elle peut être révoquée à tout moment dans les Paramètres. Le connecteur agit avec les droits de ton compte (Row Level Security) et n'a aucun accès au coffre-fort.
+L'adresse contient un jeton secret (seule son empreinte est stockée). Elle peut être révoquée à tout moment dans les Paramètres. Le connecteur agit avec les droits de ton compte (Row Level Security).
 
 **Méthode avancée : serveur local avec Node.js**, pour Claude Desktop ou Claude Code. Voir [`mcp-server/README.md`](mcp-server/README.md) :
 
@@ -110,13 +111,9 @@ Exemples de demandes à Claude :
 ## Sécurité
 
 - **Row Level Security** : chaque ligne de la base appartient à un utilisateur, et Supabase refuse tout accès aux données d'un autre compte.
-- **Coffre-fort chiffré de bout en bout** :
-  - le chiffrement est AES-256-GCM, avec une clé dérivée du mot de passe maître (PBKDF2, 600 000 itérations) ;
-  - le mot de passe maître ne quitte jamais l'appareil et **ne peut pas être récupéré** en cas d'oubli ;
-  - le coffre se verrouille tout seul après 10 minutes d'inactivité ;
-  - un **code PIN** (4 à 8 chiffres, propre à chaque appareil) est demandé en plus pour afficher, copier ou modifier un secret. Il reste valable 1 minute ; après 5 erreurs, le coffre se reverrouille et redemande le mot de passe maître.
+- **Fichiers sur le PC** : l'app ne lit et n'écrit que dans `Documents\Ephicasse`. Les fichiers envoyés par Claude transitent par le cloud puis en sont effacés dès qu'ils sont rangés sur le PC. Les programmes (.exe, .bat…) ne sont jamais lancés directement, seulement montrés dans l'explorateur.
 - **Usage personnel** : dans Supabase, *Authentication → Sign In / Providers*, désactive *Allow new users to sign up*. Personne d'autre ne peut alors créer de compte, et la page de connexion n'affiche plus « Créer un compte » (Paramètres → Usage personnel vérifie que c'est fait).
-- **Claude n'a aucun accès au coffre-fort** : le serveur MCP n'a pas d'outil pour le lire.
+- **Pas de mots de passe dans Ephicasse** : le coffre-fort a été retiré.
 - Les créations HTML de Claude s'affichent dans un cadre isolé (`sandbox`), sans accès à l'app ni à tes données.
 
 ## Et ensuite ?

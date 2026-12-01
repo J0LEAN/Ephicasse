@@ -85,7 +85,6 @@ export const DEFAULT_TAB_TITLES: Record<TabKind, string> = {
   dashboard: "Dashboard",
   files: "Fichiers",
   notes: "Notes",
-  vault: "Coffre-fort",
 };
 
 export const DEFAULT_BOARD_COLUMNS = ["À faire", "En cours", "Terminé"];
@@ -96,14 +95,14 @@ export async function listTabs(ctx: Ctx, projectId: string, kind?: TabKind): Pro
   return q<TabRow[]>(query.order("position", { ascending: true }));
 }
 
-/** Creates a tab (and default columns for a board). Refuses a 2nd files/vault tab. */
+/** Creates a tab (and default columns for a board). Refuses a 2nd files tab. */
 export async function createTab(
   ctx: Ctx,
   projectId: string,
   kind: TabKind,
   title?: string,
 ): Promise<{ tab: TabRow; columns: ColumnRow[] }> {
-  if (kind === "files" || kind === "vault") {
+  if (kind === "files") {
     const existing = await listTabs(ctx, projectId, kind);
     if (existing.length) {
       throw new UserError(

@@ -6,7 +6,7 @@ import { createProject, PROJECT_COLORS, PROJECT_ICONS, TAB_DEFAULT_TITLES, TAB_D
 import type { TabKind } from '../lib/types';
 import { TabIcon } from './TabIcon';
 
-const TAB_CHOICES: TabKind[] = ['board', 'dashboard', 'vault', 'files', 'notes'];
+const TAB_CHOICES: TabKind[] = ['board', 'dashboard', 'files', 'notes'];
 
 export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; onCreated: (id: string) => void }) {
   const backend = useBackend();
@@ -15,7 +15,7 @@ export function NewProjectModal({ onClose, onCreated }: { onClose: () => void; o
   const [description, setDescription] = useState('');
   const [icon, setIcon] = useState(PROJECT_ICONS[1]);
   const [color, setColor] = useState(PROJECT_COLORS[0]);
-  const [tabs, setTabs] = useState<TabKind[]>(['board', 'dashboard', 'vault', 'files']);
+  const [tabs, setTabs] = useState<TabKind[]>(['board', 'files', 'notes']);
   const [busy, setBusy] = useState(false);
 
   const submit = async () => {

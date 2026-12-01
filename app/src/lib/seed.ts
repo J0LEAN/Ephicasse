@@ -9,7 +9,7 @@ export async function seedDemo(backend: Backend) {
     description: 'Exemple : une application Android avec son site vitrine.',
     icon: '📱',
     color: '#257de0',
-    tabs: ['board', 'dashboard', 'vault', 'files'],
+    tabs: ['board', 'files', 'notes'],
   });
 
   const links = [
