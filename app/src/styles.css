@@ -2192,3 +2192,6 @@ textarea {
   letter-spacing: 1px;
   color: var(--text-3);
 }
+.inbox-alert { display: flex; flex-direction: column; gap: 6px; }
+.inbox-list { margin: 0; padding-left: 18px; font-size: 13px; }
+.danger-text { color: #d93025; }
