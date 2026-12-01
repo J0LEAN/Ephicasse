@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { desktop } from '../lib/desktop';
 import { CalendarClock, Check, CheckCircle2, ChevronDown, ChevronUp, Copy, Download, ExternalLink, Share2 } from 'lucide-react';
 import { useBackend, useRows } from '../lib/hooks';
 import { linkType } from '../lib/linkTypes';
@@ -189,7 +190,7 @@ export function PublishModal({
     try {
       await backend.insert('scheduled_posts', {
         project_id: project.id,
-        file_id: file?.id ?? null,
+        file_id: file && !file.path.startsWith('local:') ? file.id : null,
         title: draft.title,
         description: draft.description,
         hashtags: draft.hashtags,
@@ -235,7 +236,9 @@ export function PublishModal({
     if (videoReady) return videoReady;
     setLoadingVideo(true);
     try {
-      const blob = await backend.downloadFile(file.path);
+      const blob = file.path.startsWith('local:')
+        ? await fetch(desktop!.fileUrl(file.path.slice(6))).then((r) => r.blob())
+        : await backend.downloadFile(file.path);
       const f = new File([blob], file.name, { type: file.mime || blob.type || 'video/mp4' });
       setVideoReady(f);
       return f;

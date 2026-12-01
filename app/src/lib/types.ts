@@ -42,7 +42,7 @@ export interface ProjectLink {
   created_at: string;
 }
 
-export type TabKind = 'board' | 'dashboard' | 'vault' | 'files' | 'notes';
+export type TabKind = 'board' | 'dashboard' | 'files' | 'notes';
 
 export interface ProjectTab {
   id: string;
@@ -127,26 +127,6 @@ export interface DashboardWidget {
   created_at: string;
 }
 
-export interface VaultKey {
-  id: string;
-  user_id: string;
-  salt: string;
-  iterations: number;
-  check_iv: string;
-  check_ct: string;
-  created_at: string;
-}
-
-export interface VaultEntryRow {
-  id: string;
-  user_id: string;
-  project_id: string;
-  iv: string;
-  ciphertext: string;
-  created_at: string;
-  updated_at: string;
-}
-
 export interface FileRow {
   id: string;
   user_id: string;
@@ -196,8 +176,6 @@ export interface Tables {
   metrics: Metric;
   metric_points: MetricPoint;
   dashboard_widgets: DashboardWidget;
-  vault_keys: VaultKey;
-  vault_entries: VaultEntryRow;
   files: FileRow;
   mcp_tokens: McpToken;
   scheduled_posts: ScheduledPost;

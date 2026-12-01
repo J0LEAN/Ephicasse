@@ -1,4 +1,4 @@
-export type TabKind = "board" | "dashboard" | "vault" | "files" | "notes";
+export type TabKind = "board" | "dashboard" | "files" | "notes";
 
 export interface ProjectRow {
   id: string;

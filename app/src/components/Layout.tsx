@@ -1,3 +1,4 @@
+import { useClaudeInbox } from '../lib/claudeInbox';
 import { Link, NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { CalendarClock, Cloud, RefreshCw, HardDrive, LayoutGrid, Plus, Settings as SettingsIcon, Sparkles } from 'lucide-react';
 import { useEffect, useState } from 'react';
@@ -13,6 +14,7 @@ export function Layout() {
   const { rows: projects } = useRows('projects', { archived: false }, { column: 'position' });
   const [creating, setCreating] = useState(false);
   const dueCount = usePublishReminders();
+  useClaudeInbox();
   const app = useAppStatus();
 
   return (

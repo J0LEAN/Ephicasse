@@ -4,7 +4,6 @@ import type { Project, ProjectTab, TabKind } from './types';
 export const TAB_DEFAULT_TITLES: Record<TabKind, string> = {
   board: 'Tableau',
   dashboard: 'Dashboard',
-  vault: 'Coffre-fort',
   files: 'Fichiers',
   notes: 'Notes',
 };
@@ -12,13 +11,12 @@ export const TAB_DEFAULT_TITLES: Record<TabKind, string> = {
 export const TAB_DESCRIPTIONS: Record<TabKind, string> = {
   board: 'Cartes à déplacer entre colonnes, comme Trello',
   dashboard: 'Vos chiffres : visites, revenus, téléchargements…',
-  vault: 'Mots de passe et clés, chiffrés sur votre appareil',
-  files: 'Images, vidéos et créations de Claude',
+  files: 'Le dossier du projet sur ton PC, avec les créations de Claude',
   notes: 'Un bloc-notes libre pour le projet',
 };
 
 /** Onglets qui n'existent qu'une fois par projet (leurs données sont liées au projet). */
-export const SINGLE_TABS: TabKind[] = ['vault', 'files'];
+export const SINGLE_TABS: TabKind[] = ['files'];
 
 export const DEFAULT_COLUMNS = ['À faire', 'En cours', 'Terminé'];
 
