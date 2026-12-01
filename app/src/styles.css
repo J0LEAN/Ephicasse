@@ -2274,3 +2274,6 @@ textarea {
 .update-banner .btn { margin-left: auto; }
 .desktop-download { display: flex; flex-direction: column; gap: 6px; margin-bottom: 8px; }
 .desktop-download .btn { align-self: flex-start; text-decoration: none; }
+.import-preview { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-direction: column; gap: 6px; }
+.import-preview li { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.import-link { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
