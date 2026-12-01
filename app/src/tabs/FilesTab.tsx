@@ -6,6 +6,7 @@ import { CLAUDE_SUBFOLDER, desktop, projectFolder, type LocalEntry } from '../li
 import { Modal, useConfirm } from '../components/Modal';
 import { useToast } from '../components/Toast';
 import { PublishModal } from '../components/PublishModal';
+import { checkInboxNow, useInboxState } from '../lib/claudeInbox';
 import { CloudFilesTab, fileCategory, type FileCategory } from './CloudFilesTab';
 
 export { fileCategory };
@@ -79,6 +80,12 @@ function LocalFilesTab({ project }: { project: Project }) {
   }, [entries, filter, search]);
 
   const full = (e: LocalEntry) => `${folder}/${e.rel}`;
+  const inbox = useInboxState();
+  const incoming = inbox.pending.filter((x) => x.project_id === project.id);
+  const nIncoming = incoming.length;
+  useEffect(() => {
+    if (nIncoming === 0) refresh();
+  }, [nIncoming, refresh]);
 
   const importPaths = async (paths: string[]) => {
     const n = await api.importPaths(folder, paths).catch((e: Error) => (toast(e.message, 'error'), 0));
@@ -137,6 +144,32 @@ function LocalFilesTab({ project }: { project: Project }) {
           <Upload size={15} /> Ajouter des fichiers
         </button>
       </div>
+
+      {(incoming.length > 0 || inbox.error) && (
+        <div className="alert inbox-alert">
+          <div className="row-gap">
+            <Sparkles size={15} className="claude-mark" />
+            <strong>
+              {incoming.length
+                ? `${incoming.length} fichier${incoming.length > 1 ? 's' : ''} de Claude en route vers ce dossier`
+                : 'Récupération des fichiers de Claude impossible'}
+            </strong>
+            <span className="spacer" />
+            <button className="btn small" onClick={checkInboxNow}>
+              <RefreshCw size={13} /> Réessayer
+            </button>
+          </div>
+          {inbox.error && <small>{inbox.error}</small>}
+          <ul className="inbox-list">
+            {incoming.map((x) => (
+              <li key={x.id}>
+                {x.name} <span className="muted">· {formatBytes(x.size)}</span>{' '}
+                {x.progress ? <em>téléchargement…</em> : x.error ? <em className="danger-text">{x.error}</em> : <em className="muted">en attente</em>}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
 
       {entries === null ? (
         <p className="muted">Lecture du dossier…</p>
