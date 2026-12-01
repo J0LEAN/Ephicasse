@@ -1,9 +1,10 @@
 import { useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Archive, Plus, Search } from 'lucide-react';
+import { Archive, ListPlus, Plus, Search } from 'lucide-react';
 import { useBackend, useRows } from '../lib/hooks';
 import { linkHref, linkType } from '../lib/linkTypes';
 import { NewProjectModal } from '../components/NewProjectModal';
+import { ImportModal } from '../components/ImportModal';
 import { TabIcon } from '../components/TabIcon';
 import { useToast } from '../components/Toast';
 import type { Project } from '../lib/types';
@@ -19,6 +20,7 @@ export function Home() {
   const [query, setQuery] = useState('');
   const [showArchived, setShowArchived] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [importing, setImporting] = useState(false);
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
@@ -70,6 +72,9 @@ export function Home() {
               <Archive size={16} /> {showArchived ? 'Projets actifs' : `Archivés (${archivedCount})`}
             </button>
           )}
+          <button className="btn" onClick={() => setImporting(true)}>
+            <ListPlus size={16} /> Importer
+          </button>
           <button className="btn primary" onClick={() => setCreating(true)}>
             <Plus size={16} /> Nouveau projet
           </button>
@@ -164,6 +169,8 @@ export function Home() {
       </div>
 
       {!loading && visible.length === 0 && query && <p className="muted center">Aucun projet ne correspond à « {query} ».</p>}
+
+      {importing && <ImportModal onClose={() => setImporting(false)} />}
 
       {creating && (
         <NewProjectModal
